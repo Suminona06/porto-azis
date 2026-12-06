@@ -1,8 +1,10 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import CipherText from '../components/motion/CipherText.astro';
 import SelectedWorkList from '../components/portfolio/SelectedWorkList.astro';
-import ContactBanner from '../components/portfolio/ContactBanner.astro';
-import { getUiCopy } from '../lib/content/i18n';
+import { formatProjectYearSpan, getUiCopy } from '../lib/content/i18n';
+import { formatJakartaTime12h } from '../lib/motion/clock';
+import { formatZeroPaddedCount } from '../lib/motion/work-motion';
 import { createSupabaseServerClient } from '../lib/supabase/server';
 import { fetchPortfolioProjects, fetchSiteProfile } from '../lib/supabase/queries';
 
@@ -19,8 +21,11 @@ const [profileRes, projectsRes] = await Promise.all([
 
 const profile = profileRes.data;
 const projects = projectsRes.data;
-const isPlaceholder = profileRes.isPlaceholder || projectsRes.isPlaceholder;
-const totalPadded = String(projects.length).padStart(2, '0');
+const totalPadded = formatZeroPaddedCount(projects.length);
+const yearSpan = formatProjectYearSpan(projects.map((project) => project.year));
+const initialClock = formatJakartaTime12h(new Date(), { includeZone: false });
+const isHttpContact = /^https?:\/\//i.test(profile.contact_url);
+const worksCtaLabel = copy.worksCtaButton.replace(/\s*→\s*$/, '');
 ---
 
 <BaseLayout
@@ -31,63 +36,111 @@ const totalPadded = String(projects.length).padStart(2, '0');
   fullName="Azis Muhamad Fadli"
   wordmark={profile.wordmark}
   socialLinks={profile.social_links}
+  flushTop={true}
 >
-  <section class="border-b border-[var(--border-light)] bg-[var(--bg-primary)] pt-14 pb-12 sm:pt-20 sm:pb-16">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-      {
-        isPlaceholder && (
-          <div
-            role="note"
-            class="mb-8 border border-[var(--border-light)] bg-[var(--bg-alt)] px-4 py-2.5 font-mono-tech text-xs tracking-[0.06em] text-[var(--text-muted)]"
-          >
-            {copy.placeholderNotice}
-          </div>
-        )
-      }
+  <section
+    data-work-hero
+    class="border-b border-[var(--work-page-divider)] bg-[var(--bg-primary)] pt-28 pb-14 sm:pt-36 sm:pb-20"
+  >
+    <div class="mx-auto max-w-7xl px-5 sm:px-8">
+      <span class="mb-4 block font-mono-tech text-[11px] tracking-[0.08em] uppercase text-[var(--work-page-meta)]">
+        {copy.worksIndexLabel}
+      </span>
 
-      <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-        <div>
-          <p class="m-0 mb-3 font-mono-tech text-xs tracking-[0.14em] uppercase text-[var(--text-muted)]">
-            {copy.worksIndexLabel}
-          </p>
-          <h1 class="m-0 break-words font-display text-[clamp(2rem,7vw,5.5rem)] leading-[0.95] font-semibold tracking-[-0.03em] uppercase text-[var(--text-primary)]">
-            {copy.worksPageTitle}
-          </h1>
-        </div>
+      <h1 class="m-0 font-display text-5xl leading-[0.95] font-normal tracking-[-0.02em] uppercase text-[var(--text-primary)] sm:text-7xl lg:text-[96px]">
+        <CipherText
+          text={copy.worksPageLine1}
+          as="span"
+          durationMs={800}
+          charset="alnum"
+          trigger="manual"
+          class="block"
+          data-work-cipher
+        />
+        <CipherText
+          text={copy.worksPageLine2}
+          as="span"
+          durationMs={800}
+          charset="alnum"
+          trigger="manual"
+          class="block"
+          data-work-cipher
+        />
+      </h1>
 
-        <p class="m-0 font-mono-tech text-xs tracking-[0.1em] uppercase text-[var(--text-muted)]">
-          {totalPadded} {copy.worksTotalCompleted}
-        </p>
+      <div class="mt-6 flex flex-wrap items-center gap-6 font-mono-tech text-[10px] tracking-[0.08em] uppercase text-[var(--work-page-meta)] sm:mt-8 sm:gap-8 sm:text-[11px]">
+        <span class="tabular-nums">
+          {projects.length} {copy.worksCountLabel}
+        </span>
+        <span class="tabular-nums">{yearSpan}</span>
+        <time data-work-clock class="tabular-nums">{initialClock}</time>
       </div>
     </div>
   </section>
 
-  <SelectedWorkList projects={projects} />
+  <SelectedWorkList variant="work" projects={projects} listLabel={copy.worksPageTitle} />
 
-  <section class="border-b border-[var(--border-light)] bg-[var(--bg-alt)] py-16 sm:py-24">
-    <div class="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:items-center lg:px-10">
-      <div class="flex items-baseline gap-6 lg:col-span-6">
-        <span class="font-display text-[clamp(3.5rem,9vw,7rem)] leading-none font-semibold text-[var(--text-primary)]">
+  <section class="border-b border-[var(--work-page-divider)] bg-[var(--work-page-summary-bg)] py-14 sm:py-20">
+    <div class="mx-auto flex max-w-7xl flex-col justify-between gap-8 px-5 sm:px-8 md:flex-row md:items-end">
+      <div>
+        <p class="m-0 mb-3 font-mono-tech text-[10px] tracking-[0.08em] uppercase text-[var(--work-page-meta)] sm:text-[11px]">
+          {copy.worksTotalCompleted}
+        </p>
+        <span
+          data-work-total-counter
+          data-work-total-target={String(projects.length)}
+          class="block font-display text-5xl leading-none font-normal tracking-tight tabular-nums text-[var(--text-primary)] sm:text-6xl lg:text-[64px]"
+        >
           {totalPadded}
         </span>
-        <span class="font-mono-tech text-xs tracking-[0.12em] uppercase text-[var(--text-muted)]">
-          {copy.worksTotalCompleted}
-        </span>
       </div>
 
-      <div class="lg:col-span-6">
-        <p class="m-0 font-mono-tech text-xs leading-[1.8] tracking-[0.1em] uppercase text-[var(--text-secondary)]">
-          {copy.worksEngineeringNote}
-        </p>
-      </div>
+      <p class="m-0 max-w-[44ch] font-mono-tech text-[10px] leading-[1.65] tracking-[0.08em] uppercase text-[var(--work-page-meta)] sm:text-[11px]">
+        {copy.worksEngineeringNote}
+      </p>
     </div>
   </section>
 
-  <ContactBanner
-    eyebrow={copy.basedIn}
-    title={copy.worksCtaTitle}
-    subtitle={copy.homeCtaSubtitle}
-    ctaLabel={copy.homeCtaButton}
-    ctaUrl={profile.contact_url}
-  />
+  <section class="border-b border-[var(--work-page-divider)] bg-[var(--bg-primary)] py-24 sm:py-32 lg:py-36">
+    <div class="mx-auto max-w-7xl px-5 sm:px-8">
+      <h2 class="m-0 font-display text-3xl leading-[1.1] font-normal tracking-[-0.01em] uppercase text-[var(--text-primary)] sm:text-4xl lg:text-[44px]">
+        {copy.worksCtaTitle}
+      </h2>
+
+      <a
+        href={profile.contact_url}
+        target={isHttpContact ? '_blank' : undefined}
+        rel={isHttpContact ? 'noopener noreferrer' : undefined}
+        class="work-cta-link group relative mt-6 inline-flex items-center gap-3 pb-1.5 font-mono-tech text-[11px] tracking-[0.12em] uppercase text-[var(--work-page-cta-link)] no-underline transition-colors duration-300 after:absolute after:-inset-y-2.5 after:inset-x-0 after:content-[''] hover:text-[var(--text-primary)] focus-visible:text-[var(--text-primary)] sm:mt-7 sm:text-xs"
+      >
+        <span>{worksCtaLabel}</span>
+        <svg
+          aria-hidden="true"
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+          class="work-cta-arrow h-4 w-4 shrink-0"
+        >
+          <path
+            d="M2.5 8H13.5M13.5 8L9 3.5M13.5 8L9 12.5"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="square"
+            stroke-linejoin="miter"
+          />
+        </svg>
+        <span
+          aria-hidden="true"
+          class="work-cta-underline pointer-events-none absolute right-0 bottom-0 left-0 h-[1px] bg-[var(--text-primary)]"
+        />
+      </a>
+    </div>
+  </section>
 </BaseLayout>
+
+<script>
+  import { initWorkMotion } from '../lib/motion/work-motion';
+
+  initWorkMotion();
+</script>

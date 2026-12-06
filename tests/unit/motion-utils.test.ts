@@ -12,11 +12,13 @@ import {
   ALPHABET_CHARSET,
   CIPHER_ALPHABET,
   SYMBOL_CIPHER_CHARSET,
+  WORK_ROW_CIPHER_CHARSET,
   computeAlphabetDecodeFrame,
   computeCipherFrame,
   computeSeededWordDelays,
   computeSymbolCipherFrame,
   computeTrailingScrambleFrame,
+  computeWorkRowScrambleFrame,
 } from '../../src/lib/motion/text-scramble';
 import { resolveRowEdge } from '../../src/lib/motion/selected-work-motion';
 import {
@@ -32,6 +34,11 @@ import {
   computeActivityScrollTarget,
   computeJourneyWordOpacity,
 } from '../../src/lib/motion/about-motion';
+import {
+  WORK_COUNTER_DURATION_SEC,
+  WORK_ROW_SCRAMBLE_DURATION_MS,
+  formatZeroPaddedCount,
+} from '../../src/lib/motion/work-motion';
 
 describe('editorial cubic-bezier easing', () => {
   it('uses [0.77, 0, 0.175, 1] control points and satisfies boundary and monotonic progression', () => {
@@ -72,6 +79,12 @@ describe('formatJakartaTime12h', () => {
     expect(formatJakartaTime12h(new Date('2026-11-15T05:00:00Z'))).toBe('12:00 PM (GMT +7)');
     expect(formatJakartaTime12h(new Date('2026-11-15T12:45:00Z'))).toBe('07:45 PM (GMT +7)');
     expect(formatJakartaTime12h(new Date('2026-11-15T16:59:00Z'))).toBe('11:59 PM (GMT +7)');
+  });
+
+  it('supports zone-free hh:mm A formatting for the Work Hero metadata row', () => {
+    expect(formatJakartaTime12h(new Date('2026-11-14T17:05:00Z'), { includeZone: false })).toBe('12:05 AM');
+    expect(formatJakartaTime12h(new Date('2026-11-15T05:00:00Z'), { includeZone: false })).toBe('12:00 PM');
+    expect(formatJakartaTime12h(new Date('2026-11-15T12:45:00Z'), { includeZone: false })).toBe('07:45 PM');
   });
 });
 
@@ -155,6 +168,33 @@ describe('text scramble frames', () => {
     expect(computeSymbolCipherFrame(target, 1, symbolPicker)).toBe(target);
   });
 
+  it('computes Work Page dual row cipher frames using A-Z, 0-9, and symbolic glyphs while preserving spaces and converging cleanly', () => {
+    const target = 'DOCKER OBSERVABILITY STACK';
+    const picker = (idx: number) =>
+      WORK_ROW_CIPHER_CHARSET[idx % WORK_ROW_CIPHER_CHARSET.length] ?? '#';
+
+    expect(WORK_ROW_CIPHER_CHARSET).toContain('A');
+    expect(WORK_ROW_CIPHER_CHARSET).toContain('9');
+    for (const sym of '#@%&*[]/;:') {
+      expect(WORK_ROW_CIPHER_CHARSET).toContain(sym);
+    }
+
+    const start = computeWorkRowScrambleFrame(target, 0, picker);
+    expect(start.length).toBe(target.length);
+    expect(start[6]).toBe(' ');
+    expect(start[20]).toBe(' ');
+    expect(start).not.toBe(target);
+
+    const mid = computeWorkRowScrambleFrame(target, 0.625, picker);
+    expect(mid.startsWith('DOCKER OBSERV')).toBe(true);
+    expect(mid.length).toBe(target.length);
+    expect(mid[6]).toBe(' ');
+    expect(mid[20]).toBe(' ');
+
+    expect(computeWorkRowScrambleFrame(target, 1, picker)).toBe(target);
+    expect(computeWorkRowScrambleFrame(target, 1.5, picker)).toBe(target);
+  });
+
   it('resolves direction-aware vertical edges for row-to-row and external list entry/exit', () => {
     const rect = { top: 100, height: 120 }; // midpoint = 160
 
@@ -226,5 +266,15 @@ describe('shared motion primitives timing', () => {
     expect(computeActivityScrollTarget(2400, 1176, 160)).toBe(3416);
     // Clamps cleanly at 0 if sticky offset exceeds deck top
     expect(computeActivityScrollTarget(40, 0, 64)).toBe(0);
+  });
+
+  it('defines Work Page 360ms dual row scramble timing, counter reveal duration, and zero-padded counts', () => {
+    expect(WORK_ROW_SCRAMBLE_DURATION_MS).toBeGreaterThanOrEqual(320);
+    expect(WORK_ROW_SCRAMBLE_DURATION_MS).toBeLessThanOrEqual(400);
+    expect(WORK_COUNTER_DURATION_SEC).toBeGreaterThan(0);
+    expect(formatZeroPaddedCount(0)).toBe('00');
+    expect(formatZeroPaddedCount(9)).toBe('09');
+    expect(formatZeroPaddedCount(12)).toBe('12');
+    expect(formatZeroPaddedCount(-3)).toBe('00');
   });
 });

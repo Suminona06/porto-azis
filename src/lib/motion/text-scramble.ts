@@ -11,6 +11,7 @@ import gsap from 'gsap';
 export const ALPHABET_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 export const CIPHER_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 export const SYMBOL_CIPHER_CHARSET = "!@#$%^&*()_+-=[]{}|;:',.<>?/~";
+export const WORK_ROW_CIPHER_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#@%&*[]/;:';
 
 function easeOutCubic(t: number): number {
   const clamped = Math.min(1, Math.max(0, t));
@@ -32,6 +33,10 @@ function randomAlphabetGlyph(): string {
 
 function randomSymbolGlyph(): string {
   return randomFrom(SYMBOL_CIPHER_CHARSET);
+}
+
+function randomWorkRowGlyph(): string {
+  return randomFrom(WORK_ROW_CIPHER_CHARSET);
 }
 
 /**
@@ -114,6 +119,38 @@ export function computeSymbolCipherFrame(
   for (let i = 0; i < target.length; i += 1) {
     const ch = target[i];
     output += /\s/.test(ch) ? ch : pickGlyph(i);
+  }
+
+  return output;
+}
+
+/**
+ * Computes a single progressive alphanumeric + symbolic cipher frame for Work Page project rows:
+ * holds a crisp full-string burst during the first 25% of progress, then resolves left-to-right
+ * into exact `target` while preserving whitespace and guaranteeing 100% convergence at `progress >= 1`.
+ */
+export function computeWorkRowScrambleFrame(
+  target: string,
+  progress: number,
+  pickGlyph: (index: number) => string = randomWorkRowGlyph,
+): string {
+  if (progress >= 1 || target.length === 0) {
+    return target;
+  }
+
+  const clamped = Math.max(0, progress);
+  const holdPhase = 0.25;
+  const resolveProgress = clamped <= holdPhase ? 0 : (clamped - holdPhase) / (1 - holdPhase);
+  const resolvedCount = Math.floor(resolveProgress * target.length);
+
+  let output = '';
+  for (let i = 0; i < target.length; i += 1) {
+    const ch = target[i];
+    if (/\s/.test(ch) || i < resolvedCount) {
+      output += ch;
+    } else {
+      output += pickGlyph(i);
+    }
   }
 
   return output;
@@ -387,3 +424,74 @@ export function runSymbolCipherScramble(
 }
 
 export const useSymbolScramble = runSymbolCipherScramble;
+
+/**
+ * Runs a fast 320ms-400ms dual cipher scramble (`A-Z`, `0-9`, `#@%&*[]/;:`) simultaneously
+ * across Project Title and Tech Stack targets on Work Page row hover/focus, resolving cleanly
+ * into the exact final strings and cancelling back immediately on pointer leave or blur.
+ */
+export function runWorkRowDualScramble(
+  targets: SymbolScrambleTarget[],
+  options: ScrambleOptions = {},
+): () => void {
+  if (targets.length === 0) {
+    return () => {};
+  }
+
+  const durationMs = options.durationMs ?? 360;
+  const frameIntervalMs = options.frameIntervalMs ?? 32;
+  let rafId = 0;
+  let cancelled = false;
+  let startTime = 0;
+  let lastFrameTime = -frameIntervalMs;
+
+  const restoreAll = () => {
+    for (const { element, originalText } of targets) {
+      if (element.textContent !== originalText) {
+        element.textContent = originalText;
+      }
+    }
+  };
+
+  const renderFrame = (progress: number) => {
+    for (const { element, originalText } of targets) {
+      element.textContent = computeWorkRowScrambleFrame(originalText, progress);
+    }
+  };
+
+  renderFrame(0);
+
+  const step = (now: number) => {
+    if (cancelled) return;
+    if (startTime === 0) {
+      startTime = now;
+      lastFrameTime = now;
+    }
+
+    const elapsed = now - startTime;
+    const progress = Math.min(1, elapsed / Math.max(1, durationMs));
+    if (progress >= 1) {
+      restoreAll();
+      options.onComplete?.();
+      return;
+    }
+
+    if (now - lastFrameTime >= frameIntervalMs) {
+      lastFrameTime = now;
+      renderFrame(progress);
+    }
+
+    rafId = window.requestAnimationFrame(step);
+  };
+
+  rafId = window.requestAnimationFrame(step);
+
+  return () => {
+    cancelled = true;
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    restoreAll();
+  };
+}

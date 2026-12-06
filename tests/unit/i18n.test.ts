@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatProjectYearSpan,
   getUiCopy,
   normalizeSentenceCase,
   pickLocale,
@@ -48,6 +49,27 @@ describe('getUiCopy', () => {
   it('keeps directional arrow on contact CTAs', () => {
     expect(getUiCopy('en').homeCtaButton).toContain('→');
     expect(getUiCopy('id').homeCtaButton).toContain('→');
+    expect(getUiCopy('en').worksCtaButton).toContain('→');
+    expect(getUiCopy('id').worksCtaButton).toContain('→');
+  });
+
+  it('provides 1:1 Work page copy and formats active project timeline spans cleanly', () => {
+    const en = getUiCopy('en');
+    const id = getUiCopy('id');
+    expect(en.worksIndexLabel).toBe('/03 WORKS');
+    expect([en.worksPageLine1, en.worksPageLine2]).toEqual(['SELECTED', 'PROJECTS']);
+    expect(en.worksTotalCompleted).toBe('TOTAL PROJECTS COMPLETED');
+    expect(en.worksEngineeringNote).toBe(
+      'ENGINEERED FROM CONCEPT TO DEPLOYMENT WITH CLEAN ARCHITECTURE, SECURITY, AND RESPONSIVE DESIGN.',
+    );
+    expect(en.worksCtaTitle).toBe('HAVE A PROJECT IN MIND?');
+    expect(id.worksIndexLabel).toBe('/03 KARYA');
+    expect([id.worksPageLine1, id.worksPageLine2]).toEqual(['PROYEK', 'PILIHAN']);
+
+    expect(formatProjectYearSpan(['2025', '2026'])).toBe("'25–'26");
+    expect(formatProjectYearSpan(['2025', '2023', '2024'])).toBe("'23–'25");
+    expect(formatProjectYearSpan(['2025', '2025'])).toBe("'25");
+    expect(formatProjectYearSpan([])).toBe("'25–'26");
   });
 });
 

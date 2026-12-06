@@ -32,6 +32,16 @@
   --activities-sub-ink: #52525b;
   --about-watermark-ink: #8f8f98;
   --about-cta-ink: #000000;
+  --work-page-row-bg: #fafafa;
+  --work-page-summary-bg: #f4f4f5;
+  --work-page-divider: rgba(0, 0, 0, 0.12);
+  --work-page-meta: #52525b;
+  --work-page-stack: #52525b;
+  --work-page-cta-link: #3f3f46;
+  --work-page-row-hover-bg: #000000;
+  --work-page-row-hover-ink: #ffffff;
+  --work-page-row-hover-stack-mobile: rgba(255, 255, 255, 0.78);
+  --work-page-thumb-border: rgba(255, 255, 255, 0.22);
   --navbar-height: 64px;
 
   --font-display: "Playfair Display", Georgia, serif;
@@ -87,6 +97,16 @@
   --activities-sub-ink: #737373;
   --about-watermark-ink: #525252;
   --about-cta-ink: #ffffff;
+  --work-page-row-bg: #0a0a0a;
+  --work-page-summary-bg: #0d0d0d;
+  --work-page-divider: #1f1f1f;
+  --work-page-meta: #666666;
+  --work-page-stack: #8a8a8a;
+  --work-page-cta-link: #d4d4d4;
+  --work-page-row-hover-bg: #ffffff;
+  --work-page-row-hover-ink: #000000;
+  --work-page-row-hover-stack-mobile: rgba(0, 0, 0, 0.75);
+  --work-page-thumb-border: rgba(0, 0, 0, 0.15);
 
   color-scheme: dark;
 }
@@ -601,6 +621,52 @@
 .closing-cta-link:hover .closing-cta-arrow,
 .closing-cta-link:focus-visible .closing-cta-arrow {
   transform: translateX(8px);
+}
+
+.work-row-muted {
+  opacity: 0.62;
+  transition: opacity 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.work-row:hover .work-row-muted,
+.work-row:focus-visible .work-row-muted {
+  opacity: 1;
+}
+
+.work-cta-link:hover,
+.work-cta-link:focus-visible {
+  color: var(--text-primary);
+}
+
+.work-cta-underline {
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.work-cta-link:hover .work-cta-underline,
+.work-cta-link:focus-visible .work-cta-underline {
+  transform: scaleX(1);
+}
+
+.work-cta-arrow {
+  transform: translateX(0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .work-cta-underline {
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .work-cta-arrow {
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .work-cta-link:hover .work-cta-arrow,
+  .work-cta-link:focus-visible .work-cta-arrow {
+    transform: translateX(6px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

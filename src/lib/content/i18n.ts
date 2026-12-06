@@ -34,9 +34,13 @@ export interface UiCopy {
   aboutCtaButton: string;
   worksIndexLabel: string;
   worksPageTitle: string;
+  worksPageLine1: string;
+  worksPageLine2: string;
+  worksCountLabel: string;
   worksTotalCompleted: string;
   worksEngineeringNote: string;
   worksCtaTitle: string;
+  worksCtaButton: string;
   blogIndexLabel: string;
   blogPageTitle: string;
   blogPageSubtitle: string;
@@ -99,9 +103,14 @@ const EN_COPY: UiCopy = {
   aboutCtaButton: 'CONTACT ME →',
   worksIndexLabel: '/03 WORKS',
   worksPageTitle: 'SELECTED PROJECTS',
-  worksTotalCompleted: 'TOTAL PROJECTS LISTED',
-  worksEngineeringNote: 'BUILT WITH RELIABLE INFRASTRUCTURE, CLEAN AUTOMATION, AND PRACTICAL OBSERVABILITY.',
+  worksPageLine1: 'SELECTED',
+  worksPageLine2: 'PROJECTS',
+  worksCountLabel: 'PROJECTS',
+  worksTotalCompleted: 'TOTAL PROJECTS COMPLETED',
+  worksEngineeringNote:
+    'ENGINEERED FROM CONCEPT TO DEPLOYMENT WITH CLEAN ARCHITECTURE, SECURITY, AND RESPONSIVE DESIGN.',
   worksCtaTitle: 'HAVE A PROJECT IN MIND?',
+  worksCtaButton: 'GET IN TOUCH →',
   blogIndexLabel: '/04 BLOG',
   blogPageTitle: 'DOCUMENTATION & NOTES',
   blogPageSubtitle: 'Field notes, troubleshooting playbooks, and infrastructure experience.',
@@ -164,9 +173,14 @@ const ID_COPY: UiCopy = {
   aboutCtaButton: 'KONTAK SAYA →',
   worksIndexLabel: '/03 KARYA',
   worksPageTitle: 'PROYEK PILIHAN',
-  worksTotalCompleted: 'TOTAL PROYEK TERCATAT',
-  worksEngineeringNote: 'DIRANCANG DENGAN INFRASTRUKTUR ANDAL, OTOMASI BERSIH, DAN OBSERVABILITAS PRAKTIS.',
-  worksCtaTitle: 'PUNYA KEBUTUHAN PROYEK?',
+  worksPageLine1: 'PROYEK',
+  worksPageLine2: 'PILIHAN',
+  worksCountLabel: 'PROYEK',
+  worksTotalCompleted: 'TOTAL PROYEK SELESAI',
+  worksEngineeringNote:
+    'DIRANCANG DARI KONSEP HINGGA DEPLOYMENT DENGAN ARSITEKTUR BERSIH, KEAMANAN, DAN DESAIN RESPONSIF.',
+  worksCtaTitle: 'PUNYA PROYEK DALAM PIKIRAN?',
+  worksCtaButton: 'HUBUNGI SAYA →',
   blogIndexLabel: '/04 BLOG',
   blogPageTitle: 'DOKUMENTASI & CATATAN',
   blogPageSubtitle: 'Catatan lapangan, panduan troubleshooting, dan pengalaman infrastruktur.',
@@ -304,5 +318,26 @@ export function normalizeSentenceCase(value: string | null | undefined): string 
   const cleaned = trimmed.replace(/^\[(?:PLACEHOLDER|SAMPLE)\]\s*/i, '');
   const lower = cleaned.toLowerCase();
   return lower.replace(/[a-z]/, (char) => char.toUpperCase());
+}
+
+/**
+ * Formats an active project timeline span from project year strings (e.g., `'23–'25` or `'25`),
+ * falling back to `'25–'26` when no valid 4-digit years are present.
+ */
+export function formatProjectYearSpan(
+  years: Array<string | number | null | undefined>,
+  fallbackSpan = "'25–'26",
+): string {
+  const parsed = years
+    .map((raw) => Number.parseInt(String(raw ?? '').replace(/[^0-9]/g, ''), 10))
+    .filter((y) => Number.isFinite(y) && y >= 2000 && y <= 2100);
+
+  if (parsed.length === 0) {
+    return fallbackSpan;
+  }
+
+  const minShort = String(Math.min(...parsed)).slice(-2);
+  const maxShort = String(Math.max(...parsed)).slice(-2);
+  return minShort === maxShort ? `'${minShort}` : `'${minShort}–'${maxShort}`;
 }
 
