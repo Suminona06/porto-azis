@@ -80,22 +80,22 @@ const worksCtaLabel = copy.worksCtaButton.replace(/\s*→\s*$/, '');
 
   <SelectedWorkList variant="work" projects={projects} listLabel={copy.worksPageTitle} />
 
-  <section class="border-b border-[var(--work-page-divider)] bg-[var(--work-page-summary-bg)] py-14 sm:py-20">
-    <div class="mx-auto flex max-w-7xl flex-col justify-between gap-8 px-5 sm:px-8 md:flex-row md:items-end">
+  <section class="border-b border-[var(--work-page-divider)] bg-[var(--work-page-summary-bg)] py-20 sm:py-28 lg:py-32">
+    <div class="mx-auto flex max-w-7xl flex-col justify-between gap-10 px-5 sm:px-8 md:flex-row md:items-end">
       <div>
-        <p class="m-0 mb-3 font-mono-tech text-[10px] tracking-[0.08em] uppercase text-[var(--work-page-meta)] sm:text-[11px]">
+        <p class="m-0 mb-5 font-mono-tech text-[11px] tracking-[0.1em] uppercase text-[var(--work-page-meta)] sm:mb-6 sm:text-xs">
           {copy.worksTotalCompleted}
         </p>
         <span
           data-work-total-counter
           data-work-total-target={String(projects.length)}
-          class="block font-display text-5xl leading-none font-normal tracking-tight tabular-nums text-[var(--text-primary)] sm:text-6xl lg:text-[64px]"
+          class="block font-display text-6xl leading-[0.9] font-normal tracking-[-0.02em] tabular-nums text-[var(--text-primary)] sm:text-7xl lg:text-[96px]"
         >
           {totalPadded}
         </span>
       </div>
 
-      <p class="m-0 max-w-[44ch] font-mono-tech text-[10px] leading-[1.65] tracking-[0.08em] uppercase text-[var(--work-page-meta)] sm:text-[11px]">
+      <p class="m-0 max-w-[44ch] font-mono-tech text-[11px] leading-[1.7] tracking-[0.08em] uppercase text-[var(--work-page-meta)] sm:text-xs md:pb-2">
         {copy.worksEngineeringNote}
       </p>
     </div>
