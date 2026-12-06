@@ -555,6 +555,11 @@
   text-wrap: pretty;
 }
 
+[data-blog-search]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 .blog-row-arrow {
   display: inline-block;
   transform: translateX(0);

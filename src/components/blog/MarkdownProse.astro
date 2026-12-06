@@ -41,7 +41,8 @@ const { html } = Astro.props;
 
       let copied = false;
       try {
-        copied = typeof document.execCommand === 'function' && document.execCommand('copy');
+        const legacyExec = document['execCommand'];
+        copied = typeof legacyExec === 'function' && Boolean(legacyExec.call(document, 'copy'));
       } catch (_err) {
         copied = false;
       } finally {

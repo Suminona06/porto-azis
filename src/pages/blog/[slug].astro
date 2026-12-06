@@ -7,7 +7,7 @@ import { renderCozyMarkdown } from '../../lib/content/markdown';
 import { createSupabaseServerClient } from '../../lib/supabase/server';
 import {
   fetchPublishedPostBySlug,
-  fetchPublishedPosts,
+  fetchPublishedPostSummaries,
   fetchSiteProfile,
 } from '../../lib/supabase/queries';
 
@@ -21,22 +21,27 @@ const supabase = createSupabaseServerClient(Astro.request, Astro.cookies);
 const [profileRes, postRes, allPostsRes] = await Promise.all([
   fetchSiteProfile(supabase),
   fetchPublishedPostBySlug(slug, supabase),
-  fetchPublishedPosts(supabase),
+  fetchPublishedPostSummaries(supabase),
 ]);
 
 const profile = profileRes.data;
 const post = postRes.post;
+const hasLoadError = postRes.hasError;
 
-if (!post) {
+if (hasLoadError) {
+  Astro.response.status = 503;
+} else if (!post) {
   Astro.response.status = 404;
 }
 
-const rendered = post
-  ? await renderCozyMarkdown(post.content_markdown, {
-      copy: copy.blogCopyCode,
-      copied: copy.blogCopiedCode,
-    })
-  : { html: '', toc: [] };
+const rendered =
+  !hasLoadError && post
+    ? await renderCozyMarkdown(post.content_markdown, {
+        copy: copy.blogCopyCode,
+        copied: copy.blogCopiedCode,
+        failed: copy.blogCopyFailed,
+      })
+    : { html: '', toc: [] };
 
 const allPosts = allPostsRes.posts;
 const currentIndex = post ? allPosts.findIndex((p) => p.slug === post.slug) : -1;
@@ -44,10 +49,12 @@ const prevPost = currentIndex > 0 ? allPosts[currentIndex - 1] : null;
 const nextPost =
   currentIndex >= 0 && currentIndex < allPosts.length - 1 ? allPosts[currentIndex + 1] : null;
 
+const dateLocale = locale === 'id' ? 'id-ID' : 'en-US';
+
 function formatDate(iso: string | null): string {
   if (!iso) return '';
   try {
-    return new Intl.DateTimeFormat('en-CA', {
+    return new Intl.DateTimeFormat(dateLocale, {
       year: 'numeric',
       month: 'short',
       day: '2-digit',
@@ -60,55 +67,97 @@ function formatDate(iso: string | null): string {
 const showLanguageNotice = Boolean(post && post.language !== locale);
 const languageNoticeText =
   post?.language === 'id' ? copy.blogWrittenInIndonesian : copy.blogWrittenInEnglish;
+
+const pageTitle = hasLoadError
+  ? `${copy.blogErrorTitle} - ${profile.display_name}`
+  : post
+    ? `${post.title} - ${profile.display_name}`
+    : `404 - ${profile.display_name}`;
 ---
 
 <BaseLayout
-  title={post ? `${post.title} - ${profile.display_name}` : `404 - ${profile.display_name}`}
+  title={pageTitle}
   description={post?.excerpt || copy.blogPageSubtitle}
   locale={locale}
   currentPath={Astro.url.pathname + Astro.url.search}
   fullName="Azis Muhamad Fadli"
   wordmark={profile.wordmark}
   socialLinks={profile.social_links}
+  flushTop={true}
   enablePreloader={false}
 >
   {
-    !post ? (
-      <section class="bg-[var(--bg-primary)] py-24">
-        <div class="mx-auto max-w-2xl px-4 text-center sm:px-6">
-          <p class="m-0 font-mono-tech text-xs tracking-[0.14em] uppercase text-[var(--text-muted)]">
-            404
-          </p>
-          <h1 class="mt-3 mb-4 font-display text-4xl font-semibold text-[var(--text-primary)]">
-            {copy.blogNoMatchTitle}
-          </h1>
-          <p class="mb-8 font-sans-ui text-base text-[var(--text-secondary)]">
-            {copy.blogEmptyBody}
-          </p>
-          <a href="/blog" class="button-primary">
-            &larr; {copy.blogBackToIndex}
-          </a>
+    hasLoadError ? (
+      <section class="bg-[var(--bg-primary)] pt-32 pb-24 sm:pt-40 sm:pb-28">
+        <div class="mx-auto max-w-7xl px-6 sm:px-10 lg:px-12">
+          <div
+            role="alert"
+            class="mx-auto max-w-2xl border border-[var(--border-strong)] bg-[var(--bg-alt)] p-8 text-center sm:p-12"
+          >
+            <p class="m-0 font-mono-tech text-xs tracking-[0.14em] uppercase text-[var(--blog-meta-ink)]">
+              503
+            </p>
+            <h1 class="blog-heading-balance mt-3 mb-4 font-display text-3xl font-normal text-[var(--text-primary)] sm:text-4xl">
+              {copy.blogErrorTitle}
+            </h1>
+            <p class="blog-copy-pretty mx-auto mb-8 max-w-md font-sans-ui text-base leading-[1.65] text-[var(--text-secondary)]">
+              {copy.blogErrorBody}
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-4">
+              <button type="button" data-blog-detail-retry class="button-primary">
+                {copy.blogRetry}
+              </button>
+              <a
+                href="/blog"
+                class="inline-flex min-h-11 items-center gap-2 px-4 font-mono-tech text-xs tracking-[0.1em] uppercase text-[var(--blog-meta-ink)] no-underline transition-colors hover:text-[var(--text-primary)]"
+              >
+                <span aria-hidden="true">&larr;</span>
+                <span>{copy.blogBackToIndex}</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    ) : !post ? (
+      <section class="bg-[var(--bg-primary)] pt-32 pb-24 sm:pt-40 sm:pb-28">
+        <div class="mx-auto max-w-7xl px-6 sm:px-10 lg:px-12">
+          <div class="mx-auto max-w-2xl border border-[var(--blog-divider)] bg-[var(--bg-alt)] p-8 text-center sm:p-12">
+            <p class="m-0 font-mono-tech text-xs tracking-[0.14em] uppercase text-[var(--blog-meta-ink)]">
+              404
+            </p>
+            <h1 class="blog-heading-balance mt-3 mb-4 font-display text-3xl font-normal text-[var(--text-primary)] sm:text-4xl">
+              {copy.blogNotFoundTitle}
+            </h1>
+            <p class="blog-copy-pretty mx-auto mb-8 max-w-md font-sans-ui text-base leading-[1.65] text-[var(--text-secondary)]">
+              {copy.blogNotFoundBody}
+            </p>
+            <a href="/blog" class="button-primary">
+              &larr; {copy.blogBackToIndex}
+            </a>
+          </div>
         </div>
       </section>
     ) : (
-      <article class="bg-[var(--bg-primary)] py-12 sm:py-16 lg:py-20">
-        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
+      <article
+        lang={post.language !== locale ? post.language : undefined}
+        class="bg-[var(--bg-primary)] pt-28 pb-20 sm:pt-36 sm:pb-28"
+      >
+        <div class="mx-auto max-w-7xl px-6 sm:px-10 lg:px-12">
           <div class="mb-8">
             <a
               href="/blog"
-              class="inline-flex min-h-11 items-center gap-2 font-mono-tech text-xs tracking-[0.1em] uppercase text-[var(--text-muted)] no-underline hover:text-[var(--text-primary)]"
+              class="inline-flex min-h-11 items-center gap-2 font-mono-tech text-xs tracking-[0.1em] uppercase text-[var(--blog-meta-ink)] no-underline transition-colors hover:text-[var(--text-primary)]"
             >
               <span aria-hidden="true">&larr;</span>
               <span>{copy.blogBackToIndex}</span>
             </a>
           </div>
 
-          <header class="mb-10 border-b border-[var(--border-light)] pb-8">
-            <div class="mb-4 flex flex-wrap items-center gap-3 font-mono-tech text-xs tracking-[0.08em] uppercase text-[var(--text-muted)]">
-              <span class="border border-[var(--border-light)] bg-[var(--bg-alt)] px-2.5 py-0.5 text-[var(--text-primary)]">
+          <header class="mb-12 border-b border-[var(--blog-divider)] pb-10">
+            <div class="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono-tech text-xs tracking-[0.08em] uppercase text-[var(--blog-meta-ink)]">
+              <span class="font-medium text-[var(--text-primary)]">
                 {post.category}
-              </span>
-              <span class="border border-[var(--border-light)] px-2 py-0.5 text-[var(--text-secondary)]">
+                <span aria-hidden="true" class="mx-1.5 text-[var(--blog-meta-ink)]">&middot;</span>
                 {post.language.toUpperCase()}
               </span>
               {post.published_at && (
@@ -119,23 +168,26 @@ const languageNoticeText =
               </span>
             </div>
 
-            <h1 class="m-0 max-w-4xl font-display text-[clamp(2rem,4.5vw,3.5rem)] leading-[1.1] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+            <h1 class="blog-heading-balance m-0 max-w-4xl font-display text-[clamp(2rem,4.5vw,3.75rem)] leading-[1.08] font-normal tracking-[-0.02em] text-[var(--text-primary)]">
               {post.title}
             </h1>
 
             {post.excerpt && (
-              <p class="mt-4 mb-0 max-w-[68ch] font-sans-ui text-lg leading-[1.6] text-[var(--text-secondary)]">
+              <p class="blog-copy-pretty mt-5 mb-0 max-w-[68ch] font-sans-ui text-lg leading-[1.65] text-[var(--text-secondary)]">
                 {post.excerpt}
               </p>
             )}
 
             {showLanguageNotice && (
-              <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border border-[var(--border-light)] bg-[var(--bg-alt)] px-4 py-2.5 font-mono-tech text-xs text-[var(--text-muted)]">
-                <span>{languageNoticeText}</span>
+              <div
+                lang={locale}
+                class="mt-6 flex flex-wrap items-center justify-between gap-3 border border-[var(--blog-divider)] bg-[var(--bg-alt)] px-4 py-2 font-mono-tech text-xs text-[var(--blog-meta-ink)]"
+              >
+                <span class="py-1.5">{languageNoticeText}</span>
                 {postRes.counterpartSlug && (
                   <a
                     href={`/blog/${postRes.counterpartSlug}`}
-                    class="text-[var(--text-primary)] underline underline-offset-4"
+                    class="inline-flex min-h-11 items-center font-mono-tech text-xs tracking-[0.08em] uppercase text-[var(--text-primary)] underline underline-offset-4 transition-colors hover:text-[var(--blog-meta-ink)]"
                   >
                     {copy.blogReadTranslation}
                   </a>
@@ -145,7 +197,7 @@ const languageNoticeText =
           </header>
 
           {post.cover_image_url && (
-            <div class="mb-12 aspect-[16/9] w-full overflow-hidden border border-[var(--border-light)] bg-[var(--bg-alt)]">
+            <div class="mb-12 aspect-[16/9] w-full overflow-hidden border border-[var(--blog-divider)] bg-[var(--bg-alt)]">
               <img
                 src={post.cover_image_url}
                 alt={post.title}
@@ -158,31 +210,43 @@ const languageNoticeText =
             </div>
           )}
 
-          <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
-            <div class="lg:col-span-4 lg:order-2">
-              <BlogToc toc={rendered.toc} label={copy.blogTocLabel} />
-            </div>
+          {rendered.toc.length > 0 ? (
+            <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
+              <div class="lg:sticky lg:top-28 lg:col-span-3">
+                <BlogToc toc={rendered.toc} label={copy.blogTocLabel} />
+              </div>
 
-            <div class="lg:col-span-8 lg:order-1">
-              <MarkdownProse html={rendered.html} />
+              <div class="lg:col-span-8 lg:col-start-5">
+                <MarkdownProse html={rendered.html} />
+              </div>
             </div>
-          </div>
+          ) : (
+            <div class="grid grid-cols-1 lg:grid-cols-12">
+              <div class="lg:col-span-8 lg:col-start-3">
+                <MarkdownProse html={rendered.html} />
+              </div>
+            </div>
+          )}
 
           {(prevPost || nextPost) && (
             <nav
-              aria-label="Article navigation"
-              class="mt-16 grid grid-cols-1 gap-4 border-t border-[var(--border-strong)] pt-8 sm:grid-cols-2"
+              lang={locale}
+              aria-label={copy.blogArticleNavAriaLabel}
+              class="mt-20 grid grid-cols-1 gap-6 border-t border-[var(--border-strong)] pt-10 sm:grid-cols-2"
             >
               <div>
                 {prevPost && (
                   <a
                     href={`/blog/${prevPost.slug}`}
-                    class="block border border-[var(--border-light)] bg-[var(--bg-alt)] p-5 no-underline transition-colors hover:border-[var(--border-strong)]"
+                    class="group flex min-h-24 flex-col justify-between border-b border-[var(--blog-divider)] py-4 no-underline transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--blog-row-hover)] sm:px-4"
                   >
-                    <span class="block font-mono-tech text-xs tracking-[0.1em] uppercase text-[var(--text-muted)]">
+                    <span class="block font-mono-tech text-xs tracking-[0.1em] uppercase text-[var(--blog-meta-ink)] transition-colors group-hover:text-[var(--text-primary)]">
                       &larr; {copy.blogPrevArticle}
                     </span>
-                    <span class="mt-2 block font-display text-lg font-semibold text-[var(--text-primary)]">
+                    <span
+                      lang={prevPost.language !== locale ? prevPost.language : undefined}
+                      class="blog-heading-balance mt-3 block font-display text-xl leading-[1.25] font-normal text-[var(--text-primary)] group-hover:underline group-hover:underline-offset-4"
+                    >
                       {prevPost.title}
                     </span>
                   </a>
@@ -192,12 +256,15 @@ const languageNoticeText =
                 {nextPost && (
                   <a
                     href={`/blog/${nextPost.slug}`}
-                    class="block border border-[var(--border-light)] bg-[var(--bg-alt)] p-5 text-right no-underline transition-colors hover:border-[var(--border-strong)]"
+                    class="group flex min-h-24 flex-col justify-between border-b border-[var(--blog-divider)] py-4 text-left no-underline transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--blog-row-hover)] sm:px-4 sm:text-right"
                   >
-                    <span class="block font-mono-tech text-xs tracking-[0.1em] uppercase text-[var(--text-muted)]">
+                    <span class="block font-mono-tech text-xs tracking-[0.1em] uppercase text-[var(--blog-meta-ink)] transition-colors group-hover:text-[var(--text-primary)]">
                       {copy.blogNextArticle} &rarr;
                     </span>
-                    <span class="mt-2 block font-display text-lg font-semibold text-[var(--text-primary)]">
+                    <span
+                      lang={nextPost.language !== locale ? nextPost.language : undefined}
+                      class="blog-heading-balance mt-3 block font-display text-xl leading-[1.25] font-normal text-[var(--text-primary)] group-hover:underline group-hover:underline-offset-4"
+                    >
                       {nextPost.title}
                     </span>
                   </a>
@@ -211,3 +278,12 @@ const languageNoticeText =
   }
 </BaseLayout>
 
+<script is:inline>
+  (function () {
+    const retryBtn = document.querySelector('[data-blog-detail-retry]');
+    if (!retryBtn) return;
+    retryBtn.addEventListener('click', function () {
+      window.location.reload();
+    });
+  })();
+</script>

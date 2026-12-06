@@ -1,23 +1,26 @@
 ---
-import type { UiCopy } from '../../lib/content/i18n';
-import type { BlogPost } from '../../lib/content/types';
+import type { Locale, UiCopy } from '../../lib/content/i18n';
+import type { BlogPostSummary } from '../../lib/content/types';
 
 interface Props {
-  posts: BlogPost[];
+  posts: BlogPostSummary[];
+  locale: Locale;
   copy: UiCopy;
   hasError: boolean;
 }
 
-const { posts, copy, hasError } = Astro.props;
+const { posts, locale, copy, hasError } = Astro.props;
 
 const categories = Array.from(
   new Set(posts.map((p) => p.category.trim()).filter(Boolean)),
 ).sort((a, b) => a.localeCompare(b));
 
+const dateLocale = locale === 'id' ? 'id-ID' : 'en-US';
+
 function formatDate(iso: string | null): string {
   if (!iso) return '';
   try {
-    return new Intl.DateTimeFormat('en-CA', {
+    return new Intl.DateTimeFormat(dateLocale, {
       year: 'numeric',
       month: 'short',
       day: '2-digit',
@@ -26,148 +29,221 @@ function formatDate(iso: string | null): string {
     return iso.slice(0, 10);
   }
 }
+
+const initialCountLabel = `${posts.length} ${posts.length === 1 ? copy.blogCountSingular : copy.blogCountPlural}`;
 ---
 
 <div data-blog-index-root>
   {
     hasError ? (
-      <div
-        role="alert"
-        class="border border-[var(--border-strong)] bg-[var(--bg-alt)] p-8 text-center"
-      >
-        <h2 class="m-0 font-display text-2xl font-semibold text-[var(--text-primary)]">
-          {copy.blogErrorTitle}
-        </h2>
-        <p class="mx-auto mt-3 mb-6 max-w-md font-sans-ui text-base text-[var(--text-secondary)]">
-          {copy.blogErrorBody}
-        </p>
-        <button
-          type="button"
-          data-blog-retry
-          class="button-primary"
-        >
-          {copy.blogRetry}
-        </button>
-      </div>
-    ) : posts.length === 0 ? (
-      <div class="border border-[var(--border-light)] bg-[var(--bg-alt)] p-10 text-center">
-        <h2 class="m-0 font-display text-2xl font-semibold text-[var(--text-primary)]">
-          {copy.blogEmptyTitle}
-        </h2>
-        <p class="mx-auto mt-3 mb-0 max-w-md font-sans-ui text-base text-[var(--text-secondary)]">
-          {copy.blogEmptyBody}
-        </p>
-      </div>
-    ) : (
-      <div>
-        <div class="mb-10 flex flex-col gap-5 border-b border-[var(--border-light)] pb-8 lg:flex-row lg:items-end lg:justify-between">
-          <div class="flex flex-wrap gap-2" role="group" aria-label="Blog category filters">
+      <section class="bg-[var(--bg-primary)] py-16 sm:py-20">
+        <div class="mx-auto max-w-7xl px-6 sm:px-10 lg:px-12">
+          <div
+            role="alert"
+            class="border border-[var(--border-strong)] bg-[var(--bg-alt)] p-8 text-center sm:p-10"
+          >
+            <h2 class="blog-heading-balance m-0 font-display text-2xl font-normal text-[var(--text-primary)] sm:text-3xl">
+              {copy.blogErrorTitle}
+            </h2>
+            <p class="blog-copy-pretty mx-auto mt-3 mb-6 max-w-md font-sans-ui text-base text-[var(--text-secondary)]">
+              {copy.blogErrorBody}
+            </p>
             <button
               type="button"
-              data-category-btn="__all"
-              aria-pressed="true"
-              class="min-h-11 border border-[var(--border-strong)] bg-[var(--bg-inverse)] px-4 py-2 font-mono-tech text-xs tracking-[0.1em] uppercase text-[var(--text-inverse)] transition-colors"
+              data-blog-retry
+              class="button-primary"
             >
-              {copy.blogCategoryAll}
+              {copy.blogRetry}
             </button>
-            {categories.map((category) => (
+          </div>
+        </div>
+      </section>
+    ) : posts.length === 0 ? (
+      <section class="bg-[var(--bg-primary)] py-16 sm:py-20">
+        <div class="mx-auto max-w-7xl px-6 sm:px-10 lg:px-12">
+          <div class="border border-[var(--blog-divider)] bg-[var(--bg-alt)] p-10 text-center">
+            <h2 class="blog-heading-balance m-0 font-display text-2xl font-normal text-[var(--text-primary)] sm:text-3xl">
+              {copy.blogEmptyTitle}
+            </h2>
+            <p class="blog-copy-pretty mx-auto mt-3 mb-0 max-w-md font-sans-ui text-base text-[var(--text-secondary)]">
+              {copy.blogEmptyBody}
+            </p>
+          </div>
+        </div>
+      </section>
+    ) : (
+      <div>
+        <section class="border-b border-[var(--blog-divider)] bg-[var(--bg-alt)] py-6 sm:py-8">
+          <div class="mx-auto max-w-7xl px-6 sm:px-10 lg:px-12">
+            <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+              <div
+                class="-mx-1 flex flex-nowrap items-center gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0"
+                role="group"
+                aria-label={copy.blogCategoryFilterAriaLabel}
+              >
+                <button
+                  type="button"
+                  data-category-btn="__all"
+                  aria-pressed="true"
+                  class="min-h-11 shrink-0 whitespace-nowrap border border-[var(--border-strong)] bg-[var(--bg-inverse)] px-4 py-2 font-mono-tech text-xs tracking-[0.1em] uppercase text-[var(--text-inverse)] transition-colors"
+                >
+                  {copy.blogCategoryAll}
+                </button>
+                {categories.map((category) => (
+                  <button
+                    type="button"
+                    data-category-btn={category.toLowerCase()}
+                    aria-pressed="false"
+                    class="min-h-11 shrink-0 whitespace-nowrap border border-[var(--blog-divider)] bg-[var(--bg-primary)] px-4 py-2 font-mono-tech text-xs tracking-[0.1em] uppercase text-[var(--blog-meta-ink)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                  >
+                    {category}
+                  </button>
+                ))}
+              </div>
+
+              <div class="w-full lg:max-w-sm">
+                <label
+                  for="blog-search-input"
+                  class="mb-2 block font-mono-tech text-xs tracking-[0.1em] uppercase text-[var(--blog-meta-ink)]"
+                >
+                  {copy.blogSearchLabel}
+                </label>
+                <div class="relative">
+                  <input
+                    id="blog-search-input"
+                    type="search"
+                    data-blog-search
+                    placeholder={copy.blogSearchPlaceholder}
+                    class="min-h-11 w-full border border-[var(--blog-divider)] bg-[var(--bg-primary)] py-2 pr-12 pl-3.5 font-sans-ui text-sm text-[var(--text-primary)] placeholder:text-[var(--blog-meta-ink)] focus:border-[var(--border-strong)]"
+                  />
+                  <button
+                    type="button"
+                    hidden
+                    data-blog-search-clear
+                    aria-label={copy.blogSearchClearLabel}
+                    class="absolute top-0 right-0 inline-flex min-h-11 min-w-11 items-center justify-center font-mono-tech text-base leading-none text-[var(--blog-meta-ink)] transition-colors hover:text-[var(--text-primary)]"
+                  >
+                    <span aria-hidden="true">&times;</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="bg-[var(--bg-primary)] py-10 sm:py-14">
+          <div class="mx-auto max-w-7xl px-6 sm:px-10 lg:px-12">
+            <p
+              aria-live="polite"
+              data-blog-count
+              data-count-singular={copy.blogCountSingular}
+              data-count-plural={copy.blogCountPlural}
+              class="m-0 mb-5 font-mono-tech text-xs tracking-[0.08em] uppercase tabular-nums text-[var(--blog-meta-ink)]"
+            >
+              {initialCountLabel}
+            </p>
+
+            <ul
+              role="list"
+              class="m-0 list-none border-t border-[var(--border-strong)] p-0"
+              data-blog-list
+            >
+              {posts.map((post, idx) => {
+                const searchBlob = `${post.title} ${post.excerpt} ${post.category}`.toLowerCase();
+                const rowNumber = String(idx + 1).padStart(2, '0');
+                return (
+                  <li
+                    data-blog-card
+                    data-category={post.category.trim().toLowerCase()}
+                    data-search={searchBlob}
+                    class="border-b border-[var(--blog-divider)]"
+                  >
+                    <a
+                      href={`/blog/${post.slug}`}
+                      lang={post.language !== locale ? post.language : undefined}
+                      class="group grid grid-cols-1 gap-4 px-2 py-8 no-underline transition-colors hover:bg-[var(--blog-row-hover)] focus-visible:bg-[var(--blog-row-hover)] sm:px-4 sm:py-10 lg:grid-cols-12 lg:items-baseline lg:gap-8"
+                    >
+                      <div class="flex items-center justify-between lg:col-span-1 lg:block">
+                        <span
+                          data-blog-index
+                          class="font-mono-tech text-xs tracking-[0.12em] tabular-nums text-[var(--blog-meta-ink)] transition-colors group-hover:text-[var(--text-primary)]"
+                        >
+                          {rowNumber}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          class="blog-row-arrow font-mono-tech text-sm text-[var(--blog-meta-ink)] group-hover:text-[var(--text-primary)] lg:hidden"
+                        >
+                          &rarr;
+                        </span>
+                      </div>
+
+                      <div class="lg:col-span-7">
+                        <h2 class="blog-heading-balance m-0 font-display text-2xl leading-[1.2] font-normal tracking-[-0.01em] text-[var(--text-primary)] group-hover:underline group-hover:underline-offset-4 sm:text-3xl">
+                          {post.title}
+                        </h2>
+
+                        {post.excerpt && (
+                          <p class="blog-copy-pretty mt-3 mb-0 max-w-[62ch] font-sans-ui text-base leading-[1.68] text-[var(--text-secondary)]">
+                            {post.excerpt}
+                          </p>
+                        )}
+                      </div>
+
+                      <div class="flex flex-col gap-1.5 pt-1 lg:col-span-4 lg:items-end lg:justify-between lg:self-stretch lg:pt-0 lg:text-right">
+                        <div class="flex flex-col gap-1.5 lg:items-end">
+                          <span class="font-mono-tech text-xs font-medium tracking-[0.1em] uppercase text-[var(--text-primary)]">
+                            {post.category}
+                            <span aria-hidden="true" class="mx-1.5 text-[var(--blog-meta-ink)]">
+                              &middot;
+                            </span>
+                            {post.language.toUpperCase()}
+                          </span>
+
+                          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-tech text-xs tracking-[0.06em] uppercase text-[var(--blog-meta-ink)] lg:justify-end">
+                            {post.published_at && (
+                              <time datetime={post.published_at}>{formatDate(post.published_at)}</time>
+                            )}
+                            <span>
+                              {post.reading_minutes} {copy.blogReadingTimeSuffix}
+                            </span>
+                          </div>
+                        </div>
+
+                        <span
+                          aria-hidden="true"
+                          class="blog-row-arrow mt-4 hidden font-mono-tech text-sm text-[var(--blog-meta-ink)] group-hover:text-[var(--text-primary)] lg:inline-block"
+                        >
+                          &rarr;
+                        </span>
+                      </div>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div
+              hidden
+              data-blog-filtered-empty
+              class="border border-[var(--blog-divider)] bg-[var(--bg-alt)] p-10 text-center"
+            >
+              <h2 class="blog-heading-balance m-0 font-display text-2xl font-normal text-[var(--text-primary)]">
+                {copy.blogNoMatchTitle}
+              </h2>
+              <p class="blog-copy-pretty mx-auto mt-3 mb-6 max-w-md font-sans-ui text-base text-[var(--text-secondary)]">
+                {copy.blogNoMatchBody}
+              </p>
               <button
                 type="button"
-                data-category-btn={category.toLowerCase()}
-                aria-pressed="false"
-                class="min-h-11 border border-[var(--border-light)] bg-transparent px-4 py-2 font-mono-tech text-xs tracking-[0.1em] uppercase text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                data-blog-reset
+                class="button-primary"
               >
-                {category}
+                {copy.blogResetFilters}
               </button>
-            ))}
+            </div>
           </div>
-
-          <div class="w-full max-w-sm">
-            <label
-              for="blog-search-input"
-              class="mb-2 block font-mono-tech text-xs tracking-[0.1em] uppercase text-[var(--text-muted)]"
-            >
-              {copy.blogSearchLabel}
-            </label>
-            <input
-              id="blog-search-input"
-              type="search"
-              data-blog-search
-              placeholder={copy.blogSearchPlaceholder}
-              class="min-h-11 w-full border border-[var(--border-light)] bg-[var(--bg-primary)] px-3.5 py-2 font-sans-ui text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)]"
-            />
-          </div>
-        </div>
-
-        <p
-          aria-live="polite"
-          data-blog-count
-          class="m-0 mb-4 font-mono-tech text-xs tracking-[0.08em] uppercase text-[var(--text-muted)]"
-        >
-          {posts.length} {posts.length === 1 ? 'POST' : 'POSTS'}
-        </p>
-
-        <ul class="m-0 list-none border-t border-[var(--border-strong)] p-0" data-blog-list>
-          {posts.map((post) => {
-            const searchBlob = `${post.title} ${post.excerpt} ${post.category}`.toLowerCase();
-            return (
-              <li
-                data-blog-card
-                data-category={post.category.trim().toLowerCase()}
-                data-search={searchBlob}
-                class="border-b border-[var(--border-light)]"
-              >
-                <a
-                  href={`/blog/${post.slug}`}
-                  class="group block px-3 py-7 no-underline transition-colors hover:bg-[var(--bg-alt)] sm:px-5 sm:py-9"
-                >
-                  <div class="mb-3 flex flex-wrap items-center gap-3 font-mono-tech text-xs tracking-[0.08em] uppercase text-[var(--text-muted)]">
-                    <span class="border border-[var(--border-light)] bg-[var(--bg-alt)] px-2.5 py-0.5 text-[var(--text-primary)]">
-                      {post.category}
-                    </span>
-                    <span class="border border-[var(--border-light)] px-2 py-0.5 text-[var(--text-secondary)]">
-                      {post.language.toUpperCase()}
-                    </span>
-                    {post.published_at && <time datetime={post.published_at}>{formatDate(post.published_at)}</time>}
-                    <span>
-                      {post.reading_minutes} {copy.blogReadingTimeSuffix}
-                    </span>
-                  </div>
-
-                  <h2 class="m-0 font-display text-2xl leading-[1.2] font-semibold tracking-tight text-[var(--text-primary)] group-hover:underline group-hover:underline-offset-4 sm:text-3xl">
-                    {post.title}
-                  </h2>
-
-                  {post.excerpt && (
-                    <p class="mt-3 mb-0 max-w-[68ch] font-sans-ui text-base leading-[1.68] text-[var(--text-secondary)]">
-                      {post.excerpt}
-                    </p>
-                  )}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-
-        <div
-          hidden
-          data-blog-filtered-empty
-          class="border border-[var(--border-light)] bg-[var(--bg-alt)] p-10 text-center"
-        >
-          <h2 class="m-0 font-display text-2xl font-semibold text-[var(--text-primary)]">
-            {copy.blogNoMatchTitle}
-          </h2>
-          <p class="mx-auto mt-3 mb-6 max-w-md font-sans-ui text-base text-[var(--text-secondary)]">
-            {copy.blogNoMatchBody}
-          </p>
-          <button
-            type="button"
-            data-blog-reset
-            class="button-primary"
-          >
-            {copy.blogResetFilters}
-          </button>
-        </div>
+        </section>
       </div>
     )
   }
@@ -187,6 +263,7 @@ function formatDate(iso: string | null): string {
     }
 
     const searchInput = root.querySelector('[data-blog-search]');
+    const clearBtn = root.querySelector('[data-blog-search-clear]');
     const catButtons = Array.from(root.querySelectorAll('[data-category-btn]'));
     const cards = Array.from(root.querySelectorAll('[data-blog-card]'));
     const filteredEmpty = root.querySelector('[data-blog-filtered-empty]');
@@ -194,19 +271,47 @@ function formatDate(iso: string | null): string {
     const countEl = root.querySelector('[data-blog-count]');
     const listEl = root.querySelector('[data-blog-list]');
 
+    const countSingular = countEl ? countEl.getAttribute('data-count-singular') || '' : '';
+    const countPlural = countEl ? countEl.getAttribute('data-count-plural') || '' : '';
+
     let activeCategory = '__all';
     let query = '';
+
+    function syncClearButton() {
+      if (!clearBtn) return;
+      if (query.length > 0) {
+        clearBtn.removeAttribute('hidden');
+      } else {
+        clearBtn.setAttribute('hidden', '');
+      }
+    }
 
     function syncCategoryStyles() {
       catButtons.forEach(function (btn) {
         const isSelected = btn.getAttribute('data-category-btn') === activeCategory;
         btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
         if (isSelected) {
-          btn.classList.add('border-[var(--border-strong)]', 'bg-[var(--bg-inverse)]', 'text-[var(--text-inverse)]');
-          btn.classList.remove('border-[var(--border-light)]', 'bg-transparent', 'text-[var(--text-muted)]');
+          btn.classList.add(
+            'border-[var(--border-strong)]',
+            'bg-[var(--bg-inverse)]',
+            'text-[var(--text-inverse)]',
+          );
+          btn.classList.remove(
+            'border-[var(--blog-divider)]',
+            'bg-[var(--bg-primary)]',
+            'text-[var(--blog-meta-ink)]',
+          );
         } else {
-          btn.classList.remove('border-[var(--border-strong)]', 'bg-[var(--bg-inverse)]', 'text-[var(--text-inverse)]');
-          btn.classList.add('border-[var(--border-light)]', 'bg-transparent', 'text-[var(--text-muted)]');
+          btn.classList.remove(
+            'border-[var(--border-strong)]',
+            'bg-[var(--bg-inverse)]',
+            'text-[var(--text-inverse)]',
+          );
+          btn.classList.add(
+            'border-[var(--blog-divider)]',
+            'bg-[var(--bg-primary)]',
+            'text-[var(--blog-meta-ink)]',
+          );
         }
       });
     }
@@ -225,13 +330,18 @@ function formatDate(iso: string | null): string {
         if (show) {
           card.removeAttribute('hidden');
           visibleCount += 1;
+          const idxEl = card.querySelector('[data-blog-index]');
+          if (idxEl) {
+            idxEl.textContent = String(visibleCount).padStart(2, '0');
+          }
         } else {
           card.setAttribute('hidden', '');
         }
       });
 
       if (countEl) {
-        countEl.textContent = visibleCount + ' ' + (visibleCount === 1 ? 'POST' : 'POSTS');
+        const unit = visibleCount === 1 ? countSingular : countPlural;
+        countEl.textContent = visibleCount + ' ' + unit;
       }
 
       if (filteredEmpty && listEl) {
@@ -256,6 +366,19 @@ function formatDate(iso: string | null): string {
     if (searchInput) {
       searchInput.addEventListener('input', function () {
         query = searchInput.value || '';
+        syncClearButton();
+        applyFilter();
+      });
+    }
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        query = '';
+        if (searchInput) {
+          searchInput.value = '';
+          searchInput.focus();
+        }
+        syncClearButton();
         applyFilter();
       });
     }
@@ -265,10 +388,10 @@ function formatDate(iso: string | null): string {
         activeCategory = '__all';
         query = '';
         if (searchInput) searchInput.value = '';
+        syncClearButton();
         syncCategoryStyles();
         applyFilter();
       });
     }
   })();
 </script>
-

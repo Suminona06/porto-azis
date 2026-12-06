@@ -1,9 +1,10 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BlogIndexClient from '../../components/blog/BlogIndexClient.astro';
-import { getUiCopy } from '../../lib/content/i18n';
+import { formatProjectYearSpan, getUiCopy } from '../../lib/content/i18n';
+import { formatJakartaTime12h } from '../../lib/motion/clock';
 import { createSupabaseServerClient } from '../../lib/supabase/server';
-import { fetchPublishedPosts, fetchSiteProfile } from '../../lib/supabase/queries';
+import { fetchPublishedPostSummaries, fetchSiteProfile } from '../../lib/supabase/queries';
 
 export const prerender = false;
 
@@ -13,11 +14,23 @@ const supabase = createSupabaseServerClient(Astro.request, Astro.cookies);
 
 const [profileRes, postsRes] = await Promise.all([
   fetchSiteProfile(supabase),
-  fetchPublishedPosts(supabase),
+  fetchPublishedPostSummaries(supabase),
 ]);
 
 const profile = profileRes.data;
+const posts = postsRes.posts;
 const isPlaceholder = postsRes.isPlaceholder;
+
+const paddedCount = String(posts.length).padStart(2, '0');
+const countUnit = posts.length === 1 ? copy.blogCountSingular : copy.blogCountPlural;
+const activeLanguages = Array.from(new Set(posts.map((post) => post.language.toUpperCase()))).sort();
+const languageCoverage = activeLanguages.length > 0 ? activeLanguages.join(' / ') : 'ID / EN';
+const yearSpan = formatProjectYearSpan(
+  posts.map((post) => (post.published_at || post.created_at || '').slice(0, 4)),
+);
+const initialClock = formatJakartaTime12h(new Date(), { includeZone: true });
+const isHttpContact = /^https?:\/\//i.test(profile.contact_url);
+const blogCtaLabel = copy.blogCtaButton.replace(/\s*→\s*$/, '');
 ---
 
 <BaseLayout
@@ -28,38 +41,98 @@ const isPlaceholder = postsRes.isPlaceholder;
   fullName="Azis Muhamad Fadli"
   wordmark={profile.wordmark}
   socialLinks={profile.social_links}
+  flushTop={true}
   enablePreloader={false}
 >
-  <section class="bg-[var(--bg-primary)] py-14 sm:py-20">
-    <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-10">
+  <section class="border-b border-[var(--blog-divider)] bg-[var(--bg-primary)] pt-28 pb-14 sm:pt-36 sm:pb-16">
+    <div class="mx-auto max-w-7xl px-6 sm:px-10 lg:px-12">
       {
         isPlaceholder && (
           <div
             role="note"
-            class="mb-8 border border-[var(--border-light)] bg-[var(--bg-alt)] px-4 py-2.5 font-mono-tech text-xs tracking-[0.06em] text-[var(--text-muted)]"
+            class="mb-8 border border-[var(--blog-divider)] bg-[var(--bg-alt)] px-4 py-2.5 font-mono-tech text-xs tracking-[0.06em] text-[var(--blog-meta-ink)]"
           >
             {copy.placeholderNotice}
           </div>
         )
       }
 
-      <div class="mb-12 border-b border-[var(--border-light)] pb-10">
-        <p class="m-0 mb-3 font-mono-tech text-xs tracking-[0.14em] uppercase text-[var(--text-muted)]">
-          {copy.blogIndexLabel}
-        </p>
-        <h1 class="m-0 break-words font-display text-[clamp(1.75rem,5.5vw,4.5rem)] leading-[1.02] font-semibold tracking-[-0.02em] uppercase text-[var(--text-primary)]">
-          {copy.blogPageTitle}
+      <span class="mb-4 block font-mono-tech text-[11px] tracking-[0.1em] uppercase text-[var(--blog-meta-ink)]">
+        {copy.blogIndexLabel}
+      </span>
+
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
+        <h1 class="blog-heading-balance m-0 font-display text-5xl leading-[0.95] font-normal tracking-[-0.02em] uppercase text-[var(--text-primary)] sm:text-7xl lg:col-span-8 lg:text-[88px]">
+          <span class="block">{copy.blogPageLine1}</span>
+          <span class="block">{copy.blogPageLine2}</span>
         </h1>
-        <p class="mt-4 mb-0 max-w-2xl font-sans-ui text-base leading-[1.65] text-[var(--text-secondary)] sm:text-[17px]">
+
+        <p class="blog-copy-pretty m-0 max-w-md font-sans-ui text-base leading-[1.65] text-[var(--text-secondary)] lg:col-span-4 lg:ml-auto lg:pb-1.5 lg:text-right">
           {copy.blogPageSubtitle}
         </p>
       </div>
 
-      <BlogIndexClient
-        posts={postsRes.posts}
-        copy={copy}
-        hasError={postsRes.hasError}
-      />
+      <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[var(--blog-divider)] pt-5 font-mono-tech text-[11px] tracking-[0.08em] uppercase text-[var(--blog-meta-ink)] sm:mt-10 sm:gap-x-8">
+        <span class="tabular-nums">
+          {paddedCount} {countUnit}
+        </span>
+        <span>{languageCoverage}</span>
+        <span class="tabular-nums">{yearSpan}</span>
+        <time data-blog-clock class="tabular-nums lg:ml-auto">{initialClock}</time>
+      </div>
+    </div>
+  </section>
+
+  <BlogIndexClient
+    posts={posts}
+    locale={locale}
+    copy={copy}
+    hasError={postsRes.hasError}
+  />
+
+  <section class="border-t border-[var(--blog-divider)] bg-[var(--bg-primary)] py-20 sm:py-28">
+    <div class="mx-auto max-w-7xl px-6 sm:px-10 lg:px-12">
+      <h2 class="blog-heading-balance m-0 font-display text-3xl leading-[1.1] font-normal tracking-[-0.01em] uppercase text-[var(--text-primary)] sm:text-4xl lg:text-[44px]">
+        {copy.blogCtaTitle}
+      </h2>
+
+      <a
+        href={profile.contact_url}
+        target={isHttpContact ? '_blank' : undefined}
+        rel={isHttpContact ? 'noopener noreferrer' : undefined}
+        class="work-cta-link group relative mt-6 inline-flex min-h-11 items-center gap-3 pb-1.5 font-mono-tech text-xs tracking-[0.12em] uppercase text-[var(--blog-meta-ink)] no-underline transition-colors duration-300 hover:text-[var(--text-primary)] focus-visible:text-[var(--text-primary)] sm:mt-7"
+      >
+        <span>{blogCtaLabel}</span>
+        <svg
+          aria-hidden="true"
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+          class="work-cta-arrow h-4 w-4 shrink-0"
+        >
+          <path
+            d="M2.5 8H13.5M13.5 8L9 3.5M13.5 8L9 12.5"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="square"
+            stroke-linejoin="miter"
+          />
+        </svg>
+        <span
+          aria-hidden="true"
+          class="work-cta-underline pointer-events-none absolute right-0 bottom-0 left-0 h-[1px] bg-[var(--text-primary)]"
+        />
+      </a>
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  import { startJakartaClock } from '../../lib/motion/clock';
+
+  const clockEl = document.querySelector<HTMLElement>('[data-blog-clock]');
+  if (clockEl) {
+    startJakartaClock(clockEl, { includeZone: true });
+  }
+</script>
