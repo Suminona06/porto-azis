@@ -10,6 +10,7 @@ import type {
   AboutSections,
   ActivityItem,
   BlogPost,
+  BlogPostSummary,
   FavoriteTechItem,
   ProjectItem,
   SiteProfile,
@@ -31,6 +32,15 @@ export interface PostsQueryResult {
   isPlaceholder: boolean;
   hasError: boolean;
 }
+
+export interface PostSummariesQueryResult {
+  posts: BlogPostSummary[];
+  isPlaceholder: boolean;
+  hasError: boolean;
+}
+
+export const BLOG_POST_SUMMARY_COLUMNS =
+  'id, slug, title, excerpt, category, language, translation_group_id, cover_image_url, reading_minutes, published, published_at, created_at';
 
 export interface SinglePostResult {
   post: BlogPost | null;
@@ -94,7 +104,7 @@ function normalizeProject(row: ProjectItem): ProjectItem {
   };
 }
 
-function normalizePost(row: BlogPost): BlogPost {
+function normalizePostSummary(row: BlogPostSummary): BlogPostSummary {
   return {
     ...row,
     language: row.language === 'en' ? 'en' : 'id',
@@ -102,6 +112,18 @@ function normalizePost(row: BlogPost): BlogPost {
       ? sanitizeMediaUrlOrFallback(row.cover_image_url, '')
       : '',
     reading_minutes: Math.max(1, Number(row.reading_minutes) || 1),
+  };
+}
+
+function toPlaceholderSummary(post: BlogPost): BlogPostSummary {
+  const { content_markdown: _omitted, ...summary } = post;
+  return normalizePostSummary(summary);
+}
+
+function normalizePost(row: BlogPost): BlogPost {
+  return {
+    ...normalizePostSummary(row),
+    content_markdown: row.content_markdown,
   };
 }
 
@@ -201,6 +223,35 @@ export async function fetchAboutData(
     };
   } catch {
     return { data: PLACEHOLDER_ABOUT, isPlaceholder: true };
+  }
+}
+
+export async function fetchPublishedPostSummaries(
+  client: SupabaseClient | null,
+): Promise<PostSummariesQueryResult> {
+  if (!client) {
+    return {
+      posts: PLACEHOLDER_POSTS.map(toPlaceholderSummary),
+      isPlaceholder: true,
+      hasError: false,
+    };
+  }
+  try {
+    const { data, error } = await client
+      .from('posts')
+      .select(BLOG_POST_SUMMARY_COLUMNS)
+      .eq('published', true)
+      .order('published_at', { ascending: false });
+
+    if (error) {
+      return { posts: [], isPlaceholder: false, hasError: true };
+    }
+    const posts = Array.isArray(data)
+      ? (data as unknown as BlogPostSummary[]).map(normalizePostSummary)
+      : [];
+    return { posts, isPlaceholder: false, hasError: false };
+  } catch {
+    return { posts: [], isPlaceholder: false, hasError: true };
   }
 }
 

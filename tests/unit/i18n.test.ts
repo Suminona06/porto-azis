@@ -71,6 +71,39 @@ describe('getUiCopy', () => {
     expect(formatProjectYearSpan(['2025', '2025'])).toBe("'25");
     expect(formatProjectYearSpan([])).toBe("'25–'26");
   });
+
+  it('populates localized editorial blog keys in both EN and ID without em dashes', () => {
+    const en = getUiCopy('en');
+    const id = getUiCopy('id');
+    const blogKeys = [
+      'blogPageLine1',
+      'blogPageLine2',
+      'blogCountSingular',
+      'blogCountPlural',
+      'blogCategoryFilterAriaLabel',
+      'blogArticleNavAriaLabel',
+      'blogSearchClearLabel',
+      'blogNotFoundTitle',
+      'blogNotFoundBody',
+      'blogCopyFailed',
+      'blogCtaTitle',
+      'blogCtaButton',
+    ] as const;
+
+    for (const key of blogKeys) {
+      expect(en[key].trim().length).toBeGreaterThan(0);
+      expect(id[key].trim().length).toBeGreaterThan(0);
+      expect(en[key]).not.toContain('—');
+      expect(id[key]).not.toContain('—');
+    }
+
+    expect([en.blogPageLine1, en.blogPageLine2]).toEqual(['DOCUMENTATION', '& NOTES']);
+    expect([id.blogPageLine1, id.blogPageLine2]).toEqual(['DOKUMENTASI', '& CATATAN']);
+    expect([en.blogCountSingular, en.blogCountPlural]).toEqual(['POST', 'POSTS']);
+    expect([id.blogCountSingular, id.blogCountPlural]).toEqual(['ARTIKEL', 'ARTIKEL']);
+    expect(en.blogCtaButton).toContain('→');
+    expect(id.blogCtaButton).toContain('→');
+  });
 });
 
 describe('About page headline & journey helpers', () => {

@@ -82,7 +82,11 @@ function stripTags(html: string): string {
 /** Parses Markdown safely with dual-theme Shiki blocks, TOC extraction, and XSS sanitization. */
 export async function renderCozyMarkdown(
   markdown: string,
-  copyLabels: { copy: string; copied: string } = { copy: 'Copy', copied: 'Copied' },
+  copyLabels: { copy: string; copied: string; failed?: string } = {
+    copy: 'Copy',
+    copied: 'Copied',
+    failed: 'Copy failed',
+  },
 ): Promise<RenderedMarkdown> {
   const source = markdown || '';
   const marked = new Marked({ gfm: true, breaks: false });
@@ -130,10 +134,11 @@ export async function renderCozyMarkdown(
       highlightedMap.get(token) ||
       `<pre class="shiki" tabindex="0"><code>${escapeHtml(token.text)}</code></pre>`;
     const label = (token.lang || 'text').trim().split(/\s+/)[0] || 'text';
+    const failedLabel = copyLabels.failed || 'Copy failed';
     return `<div class="code-block-wrap">
   <div class="code-block-header">
     <span>${escapeHtml(label)}</span>
-    <button type="button" class="border border-[var(--border-light)] bg-[var(--bg-primary)] px-2.5 py-1 font-mono-tech text-xs uppercase text-[var(--text-primary)] hover:border-[var(--border-strong)]" data-copy-code data-copy-label="${escapeHtml(copyLabels.copy)}" data-copied-label="${escapeHtml(copyLabels.copied)}">${escapeHtml(copyLabels.copy)}</button>
+    <button type="button" class="inline-flex min-h-11 items-center border border-[var(--border-light)] bg-[var(--bg-primary)] px-3.5 py-2 font-mono-tech text-xs tracking-[0.08em] uppercase text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]" data-copy-code data-copy-label="${escapeHtml(copyLabels.copy)}" data-copied-label="${escapeHtml(copyLabels.copied)}" data-copy-failed-label="${escapeHtml(failedLabel)}">${escapeHtml(copyLabels.copy)}</button>
   </div>
   ${highlighted}
 </div>\n`;
@@ -203,14 +208,21 @@ export async function renderCozyMarkdown(
     ],
     allowedAttributes: {
       a: ['href', 'target', 'rel', 'title'],
-      img: ['src', 'alt', 'title', 'loading', 'decoding'],
+      img: ['src', 'alt', 'title', 'loading', 'decoding', 'width', 'height'],
       h2: ['id'],
       h3: ['id'],
       div: ['class'],
       pre: ['class', 'style', 'tabindex'],
       code: ['class'],
       span: ['class', 'style'],
-      button: ['type', 'class', 'data-copy-code', 'data-copy-label', 'data-copied-label'],
+      button: [
+        'type',
+        'class',
+        'data-copy-code',
+        'data-copy-label',
+        'data-copied-label',
+        'data-copy-failed-label',
+      ],
     },
     allowedSchemes: ['http', 'https', 'mailto'],
     allowedSchemesAppliedToAttributes: ['href', 'src'],
@@ -229,7 +241,18 @@ export async function renderCozyMarkdown(
         if (!isSafeMediaUrl(attribs.src)) {
           return { tagName: 'span', attribs: {} };
         }
-        return { tagName, attribs };
+        const nextAttribs: Record<string, string> = {
+          ...attribs,
+          loading: attribs.loading || 'lazy',
+          decoding: attribs.decoding || 'async',
+        };
+        if (nextAttribs.width && !/^\d+$/.test(nextAttribs.width)) {
+          delete nextAttribs.width;
+        }
+        if (nextAttribs.height && !/^\d+$/.test(nextAttribs.height)) {
+          delete nextAttribs.height;
+        }
+        return { tagName, attribs: nextAttribs };
       },
     },
     allowProtocolRelative: false,

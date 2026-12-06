@@ -13,9 +13,52 @@ const { html } = Astro.props;
 <script is:inline>
   (function () {
     const liveRegion = document.querySelector('[data-copy-live-region]');
+
+    function announce(message) {
+      if (!liveRegion) return;
+      liveRegion.textContent = '';
+      window.setTimeout(function () {
+        liveRegion.textContent = message;
+      }, 20);
+    }
+
+    function fallbackCopyText(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.top = '-9999px';
+      textarea.style.left = '-9999px';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+
+      const selection = document.getSelection();
+      const previousRange =
+        selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+
+      textarea.focus();
+      textarea.select();
+
+      let copied = false;
+      try {
+        copied = typeof document.execCommand === 'function' && document.execCommand('copy');
+      } catch (_err) {
+        copied = false;
+      } finally {
+        document.body.removeChild(textarea);
+        if (selection) {
+          selection.removeAllRanges();
+          if (previousRange) selection.addRange(previousRange);
+        }
+      }
+      return copied;
+    }
+
     document.querySelectorAll('[data-copy-code]').forEach(function (btn) {
       if (btn.getAttribute('data-copy-bound') === 'true') return;
       btn.setAttribute('data-copy-bound', 'true');
+
+      let resetTimer = 0;
 
       btn.addEventListener('click', async function () {
         const wrap = btn.closest('.code-block-wrap');
@@ -25,22 +68,44 @@ const { html } = Astro.props;
         const text = codeEl.textContent || '';
         const defaultLabel = btn.getAttribute('data-copy-label') || 'Copy';
         const copiedLabel = btn.getAttribute('data-copied-label') || 'Copied';
+        const failedLabel = btn.getAttribute('data-copy-failed-label') || 'Copy failed';
 
+        if (resetTimer) {
+          window.clearTimeout(resetTimer);
+          resetTimer = 0;
+        }
+
+        let succeeded = false;
         try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
             await navigator.clipboard.writeText(text);
-          } else {
-            throw new Error('Clipboard API unavailable');
+            succeeded = true;
           }
-
-          btn.textContent = copiedLabel;
-          if (liveRegion) liveRegion.textContent = copiedLabel;
-
-          window.setTimeout(function () {
-            btn.textContent = defaultLabel;
-          }, 1800);
         } catch (_err) {
-          btn.textContent = defaultLabel;
+          succeeded = false;
+        }
+
+        if (!succeeded) {
+          succeeded = fallbackCopyText(text);
+          if (typeof btn.focus === 'function') {
+            btn.focus();
+          }
+        }
+
+        if (succeeded) {
+          btn.textContent = copiedLabel;
+          announce(copiedLabel);
+          resetTimer = window.setTimeout(function () {
+            btn.textContent = defaultLabel;
+            resetTimer = 0;
+          }, 1800);
+        } else {
+          btn.textContent = failedLabel;
+          announce(failedLabel);
+          resetTimer = window.setTimeout(function () {
+            btn.textContent = defaultLabel;
+            resetTimer = 0;
+          }, 2200);
         }
       });
     });

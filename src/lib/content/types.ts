@@ -57,6 +57,8 @@ export interface BlogPost {
   created_at: string;
 }
 
+export type BlogPostSummary = Omit<BlogPost, 'content_markdown'>;
+
 export interface AboutSections {
   id: number;
   headline_en: string;

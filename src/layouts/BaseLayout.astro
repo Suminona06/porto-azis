@@ -29,7 +29,7 @@ const {
   socialLinks,
   hideFooter = false,
   noindex = false,
-  enablePreloader = !/^\/admin(\/|$)/.test(Astro.url.pathname),
+  enablePreloader = !/^\/(admin|blog)(\/|$)/.test(Astro.url.pathname),
   flushTop = false,
 } = Astro.props;
 

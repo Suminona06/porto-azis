@@ -43,15 +43,24 @@ export interface UiCopy {
   worksCtaButton: string;
   blogIndexLabel: string;
   blogPageTitle: string;
+  blogPageLine1: string;
+  blogPageLine2: string;
   blogPageSubtitle: string;
+  blogCountSingular: string;
+  blogCountPlural: string;
+  blogCategoryFilterAriaLabel: string;
+  blogArticleNavAriaLabel: string;
   blogSearchLabel: string;
   blogSearchPlaceholder: string;
+  blogSearchClearLabel: string;
   blogCategoryAll: string;
   blogReadingTimeSuffix: string;
   blogEmptyTitle: string;
   blogEmptyBody: string;
   blogNoMatchTitle: string;
   blogNoMatchBody: string;
+  blogNotFoundTitle: string;
+  blogNotFoundBody: string;
   blogResetFilters: string;
   blogErrorTitle: string;
   blogErrorBody: string;
@@ -60,11 +69,14 @@ export interface UiCopy {
   blogTocLabel: string;
   blogCopyCode: string;
   blogCopiedCode: string;
+  blogCopyFailed: string;
   blogWrittenInIndonesian: string;
   blogWrittenInEnglish: string;
   blogReadTranslation: string;
   blogPrevArticle: string;
   blogNextArticle: string;
+  blogCtaTitle: string;
+  blogCtaButton: string;
   placeholderNotice: string;
   adminLinkLabel: string;
 }
@@ -113,15 +125,24 @@ const EN_COPY: UiCopy = {
   worksCtaButton: 'GET IN TOUCH →',
   blogIndexLabel: '/04 BLOG',
   blogPageTitle: 'DOCUMENTATION & NOTES',
+  blogPageLine1: 'DOCUMENTATION',
+  blogPageLine2: '& NOTES',
   blogPageSubtitle: 'Field notes, troubleshooting playbooks, and infrastructure experience.',
+  blogCountSingular: 'POST',
+  blogCountPlural: 'POSTS',
+  blogCategoryFilterAriaLabel: 'Blog category filters',
+  blogArticleNavAriaLabel: 'Adjacent articles',
   blogSearchLabel: 'Search articles',
   blogSearchPlaceholder: 'Search by topic, service, or error...',
+  blogSearchClearLabel: 'Clear search',
   blogCategoryAll: 'ALL',
   blogReadingTimeSuffix: 'min read',
   blogEmptyTitle: 'No published articles yet',
   blogEmptyBody: 'Documentation and field notes published through the CMS will appear here.',
   blogNoMatchTitle: 'No matching articles',
   blogNoMatchBody: 'Try another keyword or clear the selected category filter.',
+  blogNotFoundTitle: 'Article not found',
+  blogNotFoundBody: 'This note may have been moved, renamed, or is no longer published.',
   blogResetFilters: 'Reset filters',
   blogErrorTitle: 'Unable to load articles',
   blogErrorBody: 'Check your connection or database status and try loading again.',
@@ -130,11 +151,14 @@ const EN_COPY: UiCopy = {
   blogTocLabel: 'On this page',
   blogCopyCode: 'Copy',
   blogCopiedCode: 'Copied',
+  blogCopyFailed: 'Copy failed',
   blogWrittenInIndonesian: 'This article is written in Indonesian.',
   blogWrittenInEnglish: 'This article is written in English.',
   blogReadTranslation: 'Read English version',
   blogPrevArticle: 'Previous note',
   blogNextArticle: 'Next note',
+  blogCtaTitle: 'NEED HELP WITH YOUR STACK?',
+  blogCtaButton: 'GET IN TOUCH →',
   placeholderNotice: '[PLACEHOLDER] Sample structure awaiting your real content in /admin.',
   adminLinkLabel: 'CMS',
 };
@@ -183,15 +207,24 @@ const ID_COPY: UiCopy = {
   worksCtaButton: 'HUBUNGI SAYA →',
   blogIndexLabel: '/04 BLOG',
   blogPageTitle: 'DOKUMENTASI & CATATAN',
+  blogPageLine1: 'DOKUMENTASI',
+  blogPageLine2: '& CATATAN',
   blogPageSubtitle: 'Catatan lapangan, panduan troubleshooting, dan pengalaman infrastruktur.',
+  blogCountSingular: 'ARTIKEL',
+  blogCountPlural: 'ARTIKEL',
+  blogCategoryFilterAriaLabel: 'Filter kategori blog',
+  blogArticleNavAriaLabel: 'Artikel sebelumnya dan berikutnya',
   blogSearchLabel: 'Cari artikel',
   blogSearchPlaceholder: 'Cari topik, layanan, atau catatan...',
+  blogSearchClearLabel: 'Hapus pencarian',
   blogCategoryAll: 'SEMUA',
   blogReadingTimeSuffix: 'menit baca',
   blogEmptyTitle: 'Belum ada artikel terbit',
   blogEmptyBody: 'Dokumentasi dan catatan pengalaman yang diterbitkan lewat CMS akan tampil di sini.',
   blogNoMatchTitle: 'Tidak ada artikel yang cocok',
   blogNoMatchBody: 'Coba kata kunci lain atau hapus filter kategori yang aktif.',
+  blogNotFoundTitle: 'Artikel tidak ditemukan',
+  blogNotFoundBody: 'Catatan ini mungkin telah dipindahkan, diubah alamatnya, atau tidak lagi diterbitkan.',
   blogResetFilters: 'Reset filter',
   blogErrorTitle: 'Gagal memuat artikel',
   blogErrorBody: 'Periksa koneksi atau status database lalu coba muat ulang.',
@@ -200,11 +233,14 @@ const ID_COPY: UiCopy = {
   blogTocLabel: 'Daftar isi',
   blogCopyCode: 'Salin',
   blogCopiedCode: 'Tersalin',
+  blogCopyFailed: 'Gagal menyalin',
   blogWrittenInIndonesian: 'Artikel ini ditulis dalam Bahasa Indonesia.',
   blogWrittenInEnglish: 'Artikel ini ditulis dalam Bahasa Inggris.',
   blogReadTranslation: 'Baca versi Indonesia',
   blogPrevArticle: 'Catatan sebelumnya',
   blogNextArticle: 'Catatan berikutnya',
+  blogCtaTitle: 'BUTUH DISKUSI INFRASTRUKTUR?',
+  blogCtaButton: 'HUBUNGI SAYA →',
   placeholderNotice: '[PLACEHOLDER] Contoh struktur awal menunggu pengisian konten asli Anda di /admin.',
   adminLinkLabel: 'CMS',
 };

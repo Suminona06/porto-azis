@@ -3,6 +3,7 @@ import {
   fetchAboutData,
   fetchPortfolioProjects,
   fetchPublishedPostBySlug,
+  fetchPublishedPostSummaries,
   fetchPublishedPosts,
   fetchSiteProfile,
 } from '../../src/lib/supabase/queries';
@@ -65,6 +66,74 @@ describe('queries fallback and error handling', () => {
     expect(result.isPlaceholder).toBe(false);
     expect(result.hasError).toBe(true);
     expect(result.posts).toEqual([]);
+  });
+
+  it('projects summary columns without content_markdown and preserves placeholder parity', async () => {
+    const fallback = await fetchPublishedPostSummaries(null);
+    expect(fallback.isPlaceholder).toBe(true);
+    expect(fallback.hasError).toBe(false);
+    expect(fallback.posts.length).toBeGreaterThan(0);
+    for (const post of fallback.posts) {
+      expect('content_markdown' in post).toBe(false);
+      expect(post.slug).toBeTruthy();
+      expect(post.title).toBeTruthy();
+    }
+
+    let capturedSelect = '';
+    const mockClient = {
+      from: () => ({
+        select: (columns: string) => {
+          capturedSelect = columns;
+          return {
+            eq: () => ({
+              order: async () => ({
+                data: [
+                  {
+                    id: 'post-1',
+                    slug: 'linux-triage',
+                    title: 'Linux Triage',
+                    excerpt: 'Quick checks.',
+                    category: 'Linux',
+                    language: 'id',
+                    translation_group_id: null,
+                    cover_image_url: '',
+                    reading_minutes: 4,
+                    published: true,
+                    published_at: '2026-03-01T00:00:00Z',
+                    created_at: '2026-03-01T00:00:00Z',
+                  },
+                ],
+                error: null,
+              }),
+            }),
+          };
+        },
+      }),
+    };
+
+    const result = await fetchPublishedPostSummaries(mockClient as never);
+    expect(capturedSelect).not.toContain('*');
+    expect(capturedSelect).not.toContain('content_markdown');
+    expect(capturedSelect).toContain('slug');
+    expect(capturedSelect).toContain('reading_minutes');
+    expect(result.isPlaceholder).toBe(false);
+    expect(result.hasError).toBe(false);
+    expect(result.posts).toHaveLength(1);
+    expect(result.posts[0]?.slug).toBe('linux-triage');
+
+    const errorClient = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            order: async () => ({ data: null, error: new Error('timeout') }),
+          }),
+        }),
+      }),
+    };
+    const errorRes = await fetchPublishedPostSummaries(errorClient as never);
+    expect(errorRes.hasError).toBe(true);
+    expect(errorRes.isPlaceholder).toBe(false);
+    expect(errorRes.posts).toEqual([]);
   });
 });
 
