@@ -297,15 +297,24 @@
   padding: 8px 20px;
 }
 
-.nav-link-blog:hover {
+.nav-link-blog[aria-current="page"],
+.nav-link-blog.is-active {
+  background-color: var(--bg-inverse);
+  color: var(--text-inverse);
+  text-decoration: none;
+  outline: 1px solid var(--border-strong);
+  outline-offset: 2px;
+}
+
+.nav-link-blog:hover,
+.nav-link-blog:focus-visible {
   background-color: var(--bg-primary);
   color: var(--text-primary);
 }
 
-.nav-link-blog[aria-current="page"] {
-  text-decoration: none;
-  outline: 1px solid var(--border-strong);
-  outline-offset: 2px;
+.nav-link-blog:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
 }
 
 .tech-card {
