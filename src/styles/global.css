@@ -833,7 +833,9 @@
     clip-path: inset(0% 0% 0% 0%) !important;
   }
 
-  [data-hero-bio-word] {
+  [data-hero-bio-word],
+  [data-stagger-word],
+  [data-blog-fade] {
     opacity: 1 !important;
   }
 

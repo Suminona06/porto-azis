@@ -1,6 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BlogIndexClient from '../../components/blog/BlogIndexClient.astro';
+import CipherText from '../../components/motion/CipherText.astro';
+import StaggeredWords from '../../components/motion/StaggeredWords.astro';
 import { formatProjectYearSpan, getUiCopy } from '../../lib/content/i18n';
 import { formatJakartaTime12h } from '../../lib/motion/clock';
 import { createSupabaseServerClient } from '../../lib/supabase/server';
@@ -42,9 +44,11 @@ const blogCtaLabel = copy.blogCtaButton.replace(/\s*→\s*$/, '');
   wordmark={profile.wordmark}
   socialLinks={profile.social_links}
   flushTop={true}
-  enablePreloader={false}
 >
-  <section class="border-b border-[var(--blog-divider)] bg-[var(--bg-primary)] pt-28 pb-14 sm:pt-36 sm:pb-16">
+  <section
+    data-blog-hero
+    class="border-b border-[var(--blog-divider)] bg-[var(--bg-primary)] pt-28 pb-14 sm:pt-36 sm:pb-16"
+  >
     <div class="mx-auto max-w-7xl px-6 sm:px-10 lg:px-12">
       {
         isPlaceholder && (
@@ -57,22 +61,49 @@ const blogCtaLabel = copy.blogCtaButton.replace(/\s*→\s*$/, '');
         )
       }
 
-      <span class="mb-4 block font-mono-tech text-[11px] tracking-[0.1em] uppercase text-[var(--blog-meta-ink)]">
+      <span
+        data-blog-fade="index"
+        class="mb-4 block font-mono-tech text-[11px] tracking-[0.1em] uppercase text-[var(--blog-meta-ink)]"
+      >
         {copy.blogIndexLabel}
       </span>
 
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
-        <h1 class="blog-heading-balance m-0 font-display text-5xl leading-[0.95] font-normal tracking-[-0.02em] uppercase text-[var(--text-primary)] sm:text-7xl lg:col-span-8 lg:text-[88px]">
-          <span class="block">{copy.blogPageLine1}</span>
-          <span class="block">{copy.blogPageLine2}</span>
+        <h1 class="blog-heading-balance m-0 font-display text-[clamp(2.125rem,9.2vw,3rem)] leading-[0.95] font-normal tracking-[-0.02em] uppercase text-[var(--text-primary)] sm:text-7xl lg:col-span-8 lg:text-[88px]">
+          <CipherText
+            text={copy.blogPageLine1}
+            as="span"
+            durationMs={800}
+            charset="alnum"
+            trigger="manual"
+            class="block"
+            data-blog-cipher
+          />
+          <CipherText
+            text={copy.blogPageLine2}
+            as="span"
+            durationMs={800}
+            charset="alnum"
+            trigger="manual"
+            class="block"
+            data-blog-cipher
+          />
         </h1>
 
-        <p class="blog-copy-pretty m-0 max-w-md font-sans-ui text-base leading-[1.65] text-[var(--text-secondary)] lg:col-span-4 lg:ml-auto lg:pb-1.5 lg:text-right">
-          {copy.blogPageSubtitle}
-        </p>
+        <StaggeredWords
+          text={copy.blogPageSubtitle}
+          as="p"
+          durationMs={900}
+          trigger="manual"
+          data-blog-subtitle
+          class="blog-copy-pretty m-0 max-w-md font-sans-ui text-base leading-[1.65] text-[var(--text-secondary)] lg:col-span-4 lg:ml-auto lg:pb-1.5 lg:text-right"
+        />
       </div>
 
-      <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[var(--blog-divider)] pt-5 font-mono-tech text-[11px] tracking-[0.08em] uppercase text-[var(--blog-meta-ink)] sm:mt-10 sm:gap-x-8">
+      <div
+        data-blog-fade="meta"
+        class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[var(--blog-divider)] pt-5 font-mono-tech text-[11px] tracking-[0.08em] uppercase text-[var(--blog-meta-ink)] sm:mt-10 sm:gap-x-8"
+      >
         <span class="tabular-nums">
           {paddedCount} {countUnit}
         </span>
@@ -129,10 +160,7 @@ const blogCtaLabel = copy.blogCtaButton.replace(/\s*→\s*$/, '');
 </BaseLayout>
 
 <script>
-  import { startJakartaClock } from '../../lib/motion/clock';
+  import { initBlogHeroMotion } from '../../lib/motion/blog-hero-motion';
 
-  const clockEl = document.querySelector<HTMLElement>('[data-blog-clock]');
-  if (clockEl) {
-    startJakartaClock(clockEl, { includeZone: true });
-  }
+  initBlogHeroMotion();
 </script>

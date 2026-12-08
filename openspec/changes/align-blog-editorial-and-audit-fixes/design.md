@@ -10,14 +10,14 @@ The portfolio's public pages follow a clear editorial system anchored on `design
 - Zero-padded catalog indices (`01`, `02`, ...) and flush-left editorial closing CTAs above `Footer.astro`
 - Full Light default + Dark mode CSS custom properties in `src/styles/global.css`
 
-By contrast, `/blog` and `/blog/[slug]` are **Read-mode** surfaces where comprehension, scanability, code ergonomics, and zero-friction loading outrank heavy portfolio choreography (such as full-screen preloaders, tilted marquees, or `mix-blend-difference` curtain sweeps).
+By contrast, `/blog/[slug]` is a **Read-mode** surface where comprehension, scanability, code ergonomics, and zero-friction loading outrank full-screen preloader transitions, whereas the `/blog` index acts as a top-level editorial catalog page sharing the exact entry choreography (`PreloaderCurtain`, `<CipherText />`, and `<StaggeredWords />`) used on `/` and `/work`.
 
 ## Goals / Non-Goals
 
 **Goals:**
-- Unify `/blog` and `/blog/[slug]` with the site's `max-w-7xl` editorial architecture, typography weight, surface cadence, and closing CTA rhythm without importing high-motion distraction into Read mode.
+- Unify `/blog` and `/blog/[slug]` with the site's `max-w-7xl` editorial architecture, typography weight, surface cadence, and closing CTA rhythm, giving `/blog` 1:1 preloader and Hero text entrance parity with `/` and `/work` while keeping `/blog/[slug]` calm and preloader-free.
 - Resolve all 11 findings from `anti-slop/audit-007-2026-12-06.md` across accessibility, touch targets, error resilience, performance, localization, theming, and typographic polish.
-- Keep blog client JavaScript dependency-free (no GSAP or framework hydration on blog pages) and strictly respectful of `prefers-reduced-motion: reduce`.
+- Reuse shared GSAP motion primitives (`PreloaderCurtain.astro`, `CipherText.astro`, `StaggeredWords.astro`, `primitives.ts`, `text-scramble.ts`) on `/blog` with zero framework hydration and strict `prefers-reduced-motion: reduce` bypass, while keeping `/blog/[slug]` dependency-free.
 
 **Non-Goals:**
 - Reworking Homepage, `/work`, `/about`, or `/admin` CMS screens.
@@ -26,10 +26,17 @@ By contrast, `/blog` and `/blog/[slug]` are **Read-mode** surfaces where compreh
 
 ## Decisions
 
-### 1. Disable `PreloaderCurtain` on `/blog` and `/blog/[slug]`
-- **Decision**: Pass `enablePreloader={false}` in `src/pages/blog/index.astro` and `src/pages/blog/[slug].astro` (and default `BaseLayout.astro` to exclude `/blog` alongside `/admin` so future blog subroutes inherit instant Read-mode entry).
-- **Rationale**: `PreloaderCurtain` runs a ~1.56s GSAP timeline on every navigation. While intentional as an entry gesture on portfolio showcase routes, repeating it when moving between `/blog` and `/blog/[slug]` harms reading flow, delays visual LCP, and ships GSAP to otherwise vanilla-JS pages.
-- **Alternative Considered**: Keeping preloader only on first session visit globally. Rejected for this change because modifying Homepage/`/work`/`/about` preloader behavior is out of scope and governed by existing showcase specs.
+### 1. Shared Preloader + Hero Entrance Choreography on `/blog`; Instant Read-Mode Entry on `/blog/[slug]`
+- **Decision**:
+  - Enable `PreloaderCurtain` on `/blog` (`src/pages/blog/index.astro` uses `BaseLayout` with preloader enabled; `src/layouts/BaseLayout.astro` defaults `enablePreloader` to `false` only for `/admin` and `/blog/*` article detail routes such as `/blog/[slug]`).
+  - Keep `enablePreloader={false}` on `src/pages/blog/[slug].astro` so readers clicking into or between long-form articles are never blocked by a preloader overlay.
+  - Orchestrate `/blog` Hero text entrance (`src/lib/motion/blog-hero-motion.ts`) synchronized with `onPreloaderReady` (`azis:preloader-complete`):
+    - Wrap both lines of the uppercase editorial Serif headline (`DOCUMENTATION` / `& NOTES`, localized in `ID`) in the shared `src/components/motion/CipherText.astro` (`durationMs={800}`, `charset="alnum"`, `trigger="manual"`).
+    - Introduce/share `src/components/motion/StaggeredWords.astro` (backed by `computeSeededWordDelays` from `src/lib/motion/text-scramble.ts`, `duration: 900ms`, `opacity: 0 -> 1`) for the right-aligned Blog Hero description (`"Field notes, troubleshooting playbooks, and infrastructure experience."`, localized in `ID`).
+    - Fade in the `/04 BLOG` micro-index, bottom monospace metadata row (`03 POSTS`, `EN / ID`, `'25`, live `hh:mm A (GMT +7)` clock), and the filter/search bar (`opacity: 0 -> 1`, `duration: 500ms`) with zero layout shift (opacity-only, no transforms that shift layout geometry).
+    - Bypass all preloader, cipher scramble, staggered word, and fade animations immediately under `prefers-reduced-motion: reduce` (and live media-query toggle), rendering crisp static theme-adapted text.
+- **Rationale**: Top-level navigation routes (`/`, `/work`, `/about`, `/blog`) deliver a cohesive brand entry gesture on initial load, reload, and route navigation, while `/blog/[slug]` protects long-form reading speed.
+- **Alternative Considered**: Disabling `PreloaderCurtain` on `/blog` as well. Rejected because top-level route transitions between `/`, `/work`, and `/blog` felt visually inconsistent without the shared curtain wipe and Hero decode choreography.
 
 ### 2. Left Sticky TOC Rail on Desktop (`/blog/[slug]`) + Dedicated Mobile `<details>`
 - **Decision**: On desktop (`lg:`), structure `/blog/[slug]` inside `max-w-7xl` as a 12-column editorial reading grid mirroring `/about`'s left-sticky rail pattern:
@@ -74,4 +81,4 @@ By contrast, `/blog` and `/blog/[slug]` are **Read-mode** surfaces where compreh
 
 - **Inline Markdown Image Intrinsic Dimensions**: Markdown image syntax (`![alt](url)`) does not natively encode pixel `width`/`height`. -> **Mitigation**: Allow `width`/`height` attributes through `sanitize-html` when present, apply `width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover;` ONLY when an explicit wrapper or cover is used, and for arbitrary inline Markdown images use `display: block; max-width: 100%; height: auto; background: var(--bg-alt);` paired with `contain-intrinsic-size` / `min-height` discipline so non-16:9 screenshots (like tall terminal captures) are never distorted or cropped.
 - **Horizontal Category Strip on Mobile**: Users with many categories might not notice off-screen chips on 375px screens. -> **Mitigation**: Keep buttons compact (`min-h-11 px-4 whitespace-nowrap`) with subtle horizontal padding bleed and `aria-label` on the filter group; visible peeking of the next button naturally signals scrollability without heavy gradient masks.
-- **Instant Blog Entry vs Visual Consistency**: Removing `PreloaderCurtain` on `/blog/*` makes `/blog` enter faster than `/`, `/work`, and `/about`. -> **Mitigation**: This matches `impeccable` Read-mode guidance (reading surfaces reward immediacy over ceremony) while keeping `Navbar`, `Footer`, `max-w-7xl`, typography, and closing CTA visually unified.
+- **Blog Index Entry Choreography vs Article Reading Speed**: Running `PreloaderCurtain` on `/blog` adds the ~1.56s entry gesture on top-level `/blog` visits while `/blog/[slug]` remains instant. -> **Mitigation**: Keep `enablePreloader={false}` strictly on `/blog/[slug]`, reuse the exact shared GSAP preloader/cipher/stagger primitives already shipped for `/` and `/work`, keep all reveal transitions opacity-only to prevent CLS, and honor `prefers-reduced-motion: reduce` immediately.

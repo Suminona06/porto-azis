@@ -1,10 +1,15 @@
 import gsap from 'gsap';
 import { editorialEase, getReducedMotionMediaQuery, prefersReducedMotion } from './easing';
-import { createAlphabetDecodeTween, createCipherDecodeTween } from './text-scramble';
+import {
+  computeSeededWordDelays,
+  createAlphabetDecodeTween,
+  createCipherDecodeTween,
+} from './text-scramble';
 
 export const DEFAULT_CIPHER_DURATION_MS = 800;
 export const DEFAULT_BLOCK_MASK_DURATION_MS = 700;
 export const DEFAULT_IMAGE_CURTAIN_DURATION_MS = 700;
+export const DEFAULT_STAGGERED_WORDS_DURATION_MS = 900;
 
 export type CipherCharset = 'alnum' | 'alphabet';
 
@@ -21,6 +26,12 @@ export interface BlockMaskTweenOptions {
 
 export interface ImageCurtainTweenOptions {
   durationMs?: number;
+}
+
+export interface StaggeredWordsTweenOptions {
+  durationMs?: number;
+  seed?: number;
+  wordDurationShare?: number;
 }
 
 declare global {
@@ -214,6 +225,49 @@ export function createImageCurtainTween(
   );
 }
 
+export function prepareStaggeredWordsState(container: HTMLElement): void {
+  const words = Array.from(container.querySelectorAll<HTMLElement>('[data-stagger-word]'));
+  if (words.length > 0) {
+    gsap.set(words, { opacity: 0, willChange: 'opacity' });
+  }
+}
+
+export function createStaggeredWordsTween(
+  container: HTMLElement,
+  options: StaggeredWordsTweenOptions = {},
+): gsap.core.Timeline {
+  const words = Array.from(container.querySelectorAll<HTMLElement>('[data-stagger-word]'));
+  const durationMs =
+    options.durationMs ??
+    (Number(container.dataset.staggerDuration) || DEFAULT_STAGGERED_WORDS_DURATION_MS);
+  const seed = options.seed ?? (Number(container.dataset.staggerSeed) || 1337);
+  const share = Math.min(0.85, Math.max(0.25, options.wordDurationShare ?? 0.5));
+
+  const tl = gsap.timeline();
+  if (words.length === 0) {
+    return tl;
+  }
+
+  const wordFadeMs = Math.max(80, Math.round(durationMs * share));
+  const maxDelayMs = Math.max(0, durationMs - wordFadeMs);
+  const delays = computeSeededWordDelays(words.length, maxDelayMs, seed);
+
+  words.forEach((wordEl, idx) => {
+    tl.to(
+      wordEl,
+      {
+        opacity: 1,
+        duration: wordFadeMs / 1000,
+        ease: 'power2.out',
+        clearProps: 'willChange',
+      },
+      (delays[idx] ?? 0) / 1000,
+    );
+  });
+
+  return tl;
+}
+
 /**
  * Immediately restores all shared motion primitives inside `root` to crisp static final states.
  */
@@ -243,6 +297,11 @@ export function applyPrimitivesReducedMotion(root: ParentNode = document): void 
       clipPath: 'inset(0% 0% 0% 0%)',
       clearProps: 'willChange',
     });
+  }
+
+  const staggerWords = Array.from(root.querySelectorAll<HTMLElement>('[data-stagger-word]'));
+  for (const el of staggerWords) {
+    gsap.set(el, { opacity: 1, clearProps: 'opacity,willChange' });
   }
 }
 
@@ -295,6 +354,9 @@ export function initMotionPrimitives(root: ParentNode = document): () => void {
       } else if (kind === 'image-curtain') {
         prepareImageCurtainState(el);
         tl.add(createImageCurtainTween(el), delaySec);
+      } else if (kind === 'staggered-words') {
+        prepareStaggeredWordsState(el);
+        tl.add(createStaggeredWordsTween(el), delaySec);
       }
     }
   });

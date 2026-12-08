@@ -28,9 +28,17 @@ import {
   initBlogListMotion,
 } from '../../src/lib/motion/blog-list-motion';
 import {
+  BLOG_HERO_CIPHER_DURATION_MS,
+  BLOG_HERO_FADE_DURATION_SEC,
+  BLOG_HERO_LINE_STAGGER_SEC,
+  BLOG_HERO_SUBTITLE_DURATION_MS,
+  initBlogHeroMotion,
+} from '../../src/lib/motion/blog-hero-motion';
+import {
   DEFAULT_BLOCK_MASK_DURATION_MS,
   DEFAULT_CIPHER_DURATION_MS,
   DEFAULT_IMAGE_CURTAIN_DURATION_MS,
+  DEFAULT_STAGGERED_WORDS_DURATION_MS,
   getBlockMaskPhaseDurations,
 } from '../../src/lib/motion/primitives';
 import {
@@ -289,6 +297,17 @@ describe('shared motion primitives timing', () => {
     expect(BLOG_CURTAIN_LEAVE_SEC).toBe(0.45);
     expect(BLOG_INDEX_SCRAMBLE_DURATION_MS).toBe(360);
     const cleanup = initBlogListMotion();
+    expect(typeof cleanup).toBe('function');
+    cleanup();
+  });
+
+  it('defines Blog Hero 800ms cipher, 900ms staggered words, and 500ms opacity fade timing and safely no-ops in SSR', () => {
+    expect(DEFAULT_STAGGERED_WORDS_DURATION_MS).toBe(900);
+    expect(BLOG_HERO_CIPHER_DURATION_MS).toBe(800);
+    expect(BLOG_HERO_LINE_STAGGER_SEC).toBe(0.08);
+    expect(BLOG_HERO_SUBTITLE_DURATION_MS).toBe(900);
+    expect(BLOG_HERO_FADE_DURATION_SEC).toBe(0.5);
+    const cleanup = initBlogHeroMotion();
     expect(typeof cleanup).toBe('function');
     cleanup();
   });

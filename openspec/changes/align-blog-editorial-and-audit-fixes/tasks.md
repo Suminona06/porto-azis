@@ -27,6 +27,13 @@
 - [x] 5.1 Run full static, unit, and production build checks (`npm run check && npm test && npm run build`) and confirm zero errors or regressions across all test suites.
 - [x] 5.2 Re-run `.agents/skills/impeccable/scripts/impeccable detect --json` on `/blog` and `/blog/checklist-troubleshooting-linux-server-down` (Light and Dark, `EN` and `ID`), verify zero `unbalanced-heading`, `straggler`, or `first-viewport-column-overflow` regressions, confirm keyboard `Tab`/`Enter`/`Space` order, 44px touch targets, and Light/Dark hover contrast, and record the follow-up verification report in `anti-slop/`.
 
+## 6. Blog Index (`/blog`) Preloader, Curtain Wipe & Hero Entrance Choreography
+
+- [x] 6.1 Wire `/blog` (`src/layouts/BaseLayout.astro` and `src/pages/blog/index.astro`) into the shared `PreloaderCurtain` (`#000000` multilingual `"LOADING"` -> `"MEMUAT"` -> `"로딩 중"` preloader + `0%`–`100%` counter + `3px` `#FFFFFF` progress bar + `600ms` `#FFFFFF` upward curtain wipe) lifecycle so first-time load, hard reload, and route navigation trigger the preloader identically to `/` and `/work` (while keeping `/blog/[slug]` preloader-free with `enablePreloader={false}`).
+- [x] 6.2 Apply the shared `<CipherText />` (`src/components/motion/CipherText.astro`, `800ms`, `alnum` uppercase `A-Z`/`0-9` scramble) to both lines of the `/04 BLOG` Serif headline (`DOCUMENTATION` and `& NOTES`, localized in `ID`) synchronized with preloader exit (`azis:preloader-complete`), preserving the existing layout, typography, and colors.
+- [x] 6.3 Extract/apply the shared `<StaggeredWords />` (`src/components/motion/StaggeredWords.astro`, `900ms` randomized/staggered `opacity: 0 -> 1` reveal matching Homepage Hero) to the right-side description (`"Field notes, troubleshooting playbooks, and infrastructure experience."`, localized in `ID`) and add `500ms` opacity-only fade-in reveals to the `/04 BLOG` micro-index, bottom monospace metadata row (`03 POSTS`, `EN / ID`, `'25`, live `hh:mm A (GMT +7)` clock), and filter/search bar (`ALL`, category tabs, `SEARCH ARTICLES`) without layout shift.
+- [x] 6.4 Verify `/blog` reload and route navigation choreography on desktop (`1440px`) and mobile (`375px`) across Light and Dark modes (`EN` and `ID`), including `prefers-reduced-motion: reduce` immediate static fallback and clean `npm run check && npm test && npm run build`.
+
 ## Workflow follow-up
 
 - Archive the change with `openspec-archive-change` after implementation and review pass.

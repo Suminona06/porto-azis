@@ -20,8 +20,9 @@ An Impeccable + Anti-Slop technical and visual audit (`anti-slop/audit-007-2026-
 - **Resilience & Error State Hardening (Audit #3, #4)**:
   - Distinguish database/network failures (`postRes.hasError`, HTTP 503 with retry action) from missing slugs (HTTP 404 with dedicated not-found copy) on `/blog/[slug]`.
   - Add a clipboard fallback and visible + `aria-live` failure feedback when `navigator.clipboard.writeText` fails in `MarkdownProse`.
-- **Performance & Query Optimization (Audit #6, #10)**:
-  - Disable `PreloaderCurtain` (`enablePreloader={false}`) on `/blog` and `/blog/[slug]` so readers reach articles immediately without a ~1.56s visual block or loading GSAP on Read-mode routes.
+- **Editorial Entry Choreography, Performance & Query Optimization (Audit #6, #10)**:
+  - Mount the shared `PreloaderCurtain` (`#000000` multilingual preloader + `600ms` `#FFFFFF` upward curtain wipe) and Homepage-parity Hero text entrance choreography (`<CipherText />` 2-line Serif decode, `<StaggeredWords />` description fade-in, and synchronized metadata/filter bar reveals) on `/blog` for 1:1 visual parity with `/` and `/work` while honoring `prefers-reduced-motion: reduce`.
+  - Keep `PreloaderCurtain` disabled (`enablePreloader={false}`) on `/blog/[slug]` article detail routes so readers moving into long-form articles reach prose immediately without a preloader block.
   - Add an explicit column-projected query (`fetchPublishedPostSummaries`) for `/blog` index and `/blog/[slug]` prev/next navigation so full `content_markdown` bodies are not transferred on list views.
   - Reserve aspect-ratio / layout space on inline Markdown images to reduce CLS risk.
 - **Complete Bilingual Localization & Typographic Polish (Audit #8, #9, #11)**:
@@ -31,10 +32,10 @@ An Impeccable + Anti-Slop technical and visual audit (`anti-slop/audit-007-2026-
 ## Capabilities
 
 ### New Capabilities
-*(None. All changes evolve the existing blog reading capability.)*
+- `blog-page`: Defines `/blog` entry choreography with 1:1 parity to `/` and `/work`, including the shared multilingual `#000000` preloader and upward `#FFFFFF` curtain wipe, `<CipherText />` 2-line Serif headline decode, `<StaggeredWords />` subtitle fade-in, synchronized metadata and filter/search reveals, and `prefers-reduced-motion` compliance.
 
 ### Modified Capabilities
-- `blog-reading`: Aligns `/blog` and `/blog/[slug]` editorial layout, grid (`max-w-7xl`), typography, metadata bar, closing CTA, Read-mode instant load (no preloader block), desktop/mobile TOC focus order and controls, `>= 44px` touch targets, distinct DB-error vs 404 handling, clipboard fallback feedback, projected summary queries, and complete `EN`/`ID` localization.
+- `blog-reading`: Aligns `/blog` and `/blog/[slug]` editorial layout, grid (`max-w-7xl`), typography, metadata bar, closing CTA, instant Read-mode entry (no preloader block) on `/blog/[slug]`, desktop/mobile TOC focus order and controls, `>= 44px` touch targets, distinct DB-error vs 404 handling, clipboard fallback feedback, projected summary queries, and complete `EN`/`ID` localization.
 
 ## Impact
 
@@ -44,8 +45,11 @@ An Impeccable + Anti-Slop technical and visual audit (`anti-slop/audit-007-2026-
   - `src/components/blog/BlogIndexClient.astro`
   - `src/components/blog/BlogToc.astro`
   - `src/components/blog/MarkdownProse.astro`
-  - `src/layouts/BaseLayout.astro` (skip preloader on `/blog` routes or pass `enablePreloader={false}` from blog pages)
+  - `src/components/motion/CipherText.astro` (reused for `/blog` 2-line Serif Hero headline decode)
+  - `src/components/motion/StaggeredWords.astro` (shared staggered word fade-in primitive matching Homepage Hero)
+  - `src/layouts/BaseLayout.astro` (keep preloader enabled on `/blog` index; skip preloader by default on `/admin` and `/blog/*` article detail routes)
 - **Libraries & Styles**:
+  - `src/lib/motion/blog-hero-motion.ts` (orchestrates `/blog` Hero `<CipherText />`, `<StaggeredWords />`, and metadata/filter bar entrance synchronized with `azis:preloader-complete`, plus reduced-motion fallback)
   - `src/lib/content/i18n.ts` (new localized labels for blog hero lockup, counters, ARIA labels, copy error, 404 vs error, closing CTA)
   - `src/lib/content/markdown.ts` (44px Copy button styling, inline image layout-shift protection)
   - `src/lib/supabase/queries.ts` (summary-column projection for list & prev/next navigation)

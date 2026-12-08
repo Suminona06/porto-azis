@@ -53,11 +53,11 @@ The system SHALL display every published article regardless of UI locale (`EN` o
 ## ADDED Requirements
 
 ### Requirement: Instant Read-Mode Entry and Projected Article Summary Queries
-The system SHALL prioritize immediate reading speed on `/blog` and `/blog/[slug]` by bypassing the full-screen animated preloader curtain on blog routes and by loading only summary metadata columns (excluding full Markdown article bodies) when querying the published post list for `/blog` and Previous/Next navigation.
+The system SHALL prioritize immediate reading speed on `/blog/[slug]` article detail routes by bypassing the full-screen animated preloader curtain on article pages (while `/blog` index executes the shared preloader and Hero entrance choreography specified in `blog-page`) and SHALL load only summary metadata columns (excluding full Markdown article bodies) when querying the published post list for `/blog` and Previous/Next navigation.
 
-#### Scenario: Reader opens `/blog` or navigates between articles without preloader delay
-- **WHEN** a visitor loads `/blog` or clicks into `/blog/[slug]`
-- **THEN** the page renders immediately without displaying the `PreloaderCurtain` overlay or blocking first paint behind preloader animation
+#### Scenario: Reader opens a long-form article without preloader delay
+- **WHEN** a visitor opens `/blog/[slug]` or navigates between adjacent articles
+- **THEN** the article page renders immediately without displaying the `PreloaderCurtain` overlay or blocking first paint behind preloader animation
 
 #### Scenario: Blog index and Previous/Next navigation avoid fetching full article bodies
 - **WHEN** the server fetches the list of published posts for `/blog` or computes Previous/Next links on `/blog/[slug]`

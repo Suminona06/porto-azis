@@ -1,0 +1,45 @@
+---
+interface Props {
+  text: string;
+  as?: 'p' | 'span' | 'div';
+  durationMs?: number;
+  delaySec?: number;
+  seed?: number;
+  trigger?: 'entrance' | 'manual';
+  class?: string;
+}
+
+const {
+  text,
+  as: Tag = 'p',
+  durationMs = 900,
+  delaySec = 0,
+  seed = 1337,
+  trigger = 'entrance',
+  class: className = '',
+  ...rest
+} = Astro.props;
+
+const words = text.trim().split(/\s+/).filter(Boolean);
+---
+
+<Tag
+  class={className}
+  data-motion-primitive="staggered-words"
+  data-motion-trigger={trigger}
+  data-motion-delay={String(delaySec)}
+  data-stagger-duration={String(durationMs)}
+  data-stagger-seed={String(seed)}
+  {...rest}
+>
+  {
+    words.map((word, idx) => (
+      <>
+        <span data-stagger-word class="inline">
+          {word}
+        </span>
+        {idx < words.length - 1 ? ' ' : ''}
+      </>
+    ))
+  }
+</Tag>
