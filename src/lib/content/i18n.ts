@@ -377,3 +377,11 @@ export function formatProjectYearSpan(
   return minShort === maxShort ? `'${minShort}` : `'${minShort}–'${maxShort}`;
 }
 
+/**
+ * Formats a non-negative integer into a zero-padded 2-digit string (`00`, `09`, `12`).
+ */
+export function formatZeroPaddedCount(count: number): string {
+  const safe = Number.isFinite(count) ? Math.max(0, Math.round(count)) : 0;
+  return String(safe).padStart(2, '0');
+}
+

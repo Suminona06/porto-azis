@@ -1,5 +1,6 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { formatZeroPaddedCount } from '../content/i18n';
 import { startJakartaClock } from './clock';
 import { getReducedMotionMediaQuery, prefersReducedMotion } from './easing';
 import {
@@ -10,16 +11,9 @@ import {
 
 gsap.registerPlugin(ScrollTrigger);
 
+export { formatZeroPaddedCount };
 export const WORK_ROW_SCRAMBLE_DURATION_MS = 360;
 export const WORK_COUNTER_DURATION_SEC = 0.7;
-
-/**
- * Formats a non-negative integer into a zero-padded 2-digit string (`00`, `09`, `12`).
- */
-export function formatZeroPaddedCount(count: number): string {
-  const safe = Number.isFinite(count) ? Math.max(0, Math.round(count)) : 0;
-  return String(safe).padStart(2, '0');
-}
 
 /**
  * Orchestrates `/work` page-level motion (row curtain sweep & symbol scramble are driven

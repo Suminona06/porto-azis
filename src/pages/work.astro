@@ -2,9 +2,8 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CipherText from '../components/motion/CipherText.astro';
 import SelectedWorkList from '../components/portfolio/SelectedWorkList.astro';
-import { formatProjectYearSpan, getUiCopy } from '../lib/content/i18n';
+import { formatProjectYearSpan, formatZeroPaddedCount, getUiCopy } from '../lib/content/i18n';
 import { formatJakartaTime12h } from '../lib/motion/clock';
-import { formatZeroPaddedCount } from '../lib/motion/work-motion';
 import { createSupabaseServerClient } from '../lib/supabase/server';
 import { fetchPortfolioProjects, fetchSiteProfile } from '../lib/supabase/queries';
 
