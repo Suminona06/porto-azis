@@ -238,9 +238,9 @@ const pageTitle = hasLoadError
                 {prevPost && (
                   <a
                     href={`/blog/${prevPost.slug}`}
-                    class="group flex min-h-24 flex-col justify-between border-b border-[var(--blog-divider)] py-4 no-underline transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--blog-row-hover)] sm:px-4"
+                    class="group flex min-h-24 flex-col justify-between border-b border-[var(--blog-divider)] py-4 no-underline transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--border-strong)] hover:bg-[var(--blog-row-hover)] sm:px-4"
                   >
-                    <span class="block font-mono-tech text-xs tracking-[0.1em] uppercase text-[var(--blog-meta-ink)] transition-colors group-hover:text-[var(--text-primary)]">
+                    <span class="block font-mono-tech text-xs tracking-[0.1em] uppercase text-[var(--blog-meta-ink)] transition-colors duration-300 group-hover:text-[var(--text-primary)]">
                       &larr; {copy.blogPrevArticle}
                     </span>
                     <span
@@ -256,9 +256,9 @@ const pageTitle = hasLoadError
                 {nextPost && (
                   <a
                     href={`/blog/${nextPost.slug}`}
-                    class="group flex min-h-24 flex-col justify-between border-b border-[var(--blog-divider)] py-4 text-left no-underline transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--blog-row-hover)] sm:px-4 sm:text-right"
+                    class="group flex min-h-24 flex-col justify-between border-b border-[var(--blog-divider)] py-4 text-left no-underline transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--border-strong)] hover:bg-[var(--blog-row-hover)] sm:px-4 sm:text-right"
                   >
-                    <span class="block font-mono-tech text-xs tracking-[0.1em] uppercase text-[var(--blog-meta-ink)] transition-colors group-hover:text-[var(--text-primary)]">
+                    <span class="block font-mono-tech text-xs tracking-[0.1em] uppercase text-[var(--blog-meta-ink)] transition-colors duration-300 group-hover:text-[var(--text-primary)]">
                       {copy.blogNextArticle} &rarr;
                     </span>
                     <span

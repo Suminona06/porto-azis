@@ -22,6 +22,12 @@ import {
 } from '../../src/lib/motion/text-scramble';
 import { resolveRowEdge } from '../../src/lib/motion/selected-work-motion';
 import {
+  BLOG_CURTAIN_ENTER_SEC,
+  BLOG_CURTAIN_LEAVE_SEC,
+  BLOG_INDEX_SCRAMBLE_DURATION_MS,
+  initBlogListMotion,
+} from '../../src/lib/motion/blog-list-motion';
+import {
   DEFAULT_BLOCK_MASK_DURATION_MS,
   DEFAULT_CIPHER_DURATION_MS,
   DEFAULT_IMAGE_CURTAIN_DURATION_MS,
@@ -276,5 +282,14 @@ describe('shared motion primitives timing', () => {
     expect(formatZeroPaddedCount(9)).toBe('09');
     expect(formatZeroPaddedCount(12)).toBe('12');
     expect(formatZeroPaddedCount(-3)).toBe('00');
+  });
+
+  it('matches Works directional curtain enter/leave timing on blog article rows and safely no-ops in SSR', () => {
+    expect(BLOG_CURTAIN_ENTER_SEC).toBe(0.55);
+    expect(BLOG_CURTAIN_LEAVE_SEC).toBe(0.45);
+    expect(BLOG_INDEX_SCRAMBLE_DURATION_MS).toBe(360);
+    const cleanup = initBlogListMotion();
+    expect(typeof cleanup).toBe('function');
+    cleanup();
   });
 });
