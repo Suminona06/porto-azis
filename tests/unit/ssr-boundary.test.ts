@@ -89,4 +89,41 @@ describe('Astro SSR frontmatter boundary', () => {
 
     expect(violations).toEqual([]);
   });
+
+  it('bundles sanitize-html, htmlparser2, and all CJS sub-dependencies in Vite SSR noExternal', async () => {
+    const configMod = await import('../../astro.config.mjs');
+    const noExternal = configMod.default?.vite?.ssr?.noExternal;
+    expect(Array.isArray(noExternal)).toBe(true);
+
+    const bundled = new Set<string>(noExternal as string[]);
+    const required = new Set<string>(['sanitize-html', 'htmlparser2']);
+    const visited = new Set<string>();
+
+    const walkCjsDeps = (pkgName: string) => {
+      if (visited.has(pkgName)) return;
+      visited.add(pkgName);
+
+      const pkgJsonPath = path.resolve(process.cwd(), 'node_modules', pkgName, 'package.json');
+      if (!fs.existsSync(pkgJsonPath)) return;
+      const pkg = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf8')) as {
+        type?: string;
+        main?: string;
+        dependencies?: Record<string, string>;
+      };
+
+      const isEsmOnly = pkg.type === 'module' && !pkg.main?.endsWith('.cjs');
+      if (isEsmOnly && pkgName !== 'htmlparser2') return;
+
+      required.add(pkgName);
+      for (const dep of Object.keys(pkg.dependencies ?? {})) {
+        if (pkgName === 'htmlparser2') continue;
+        walkCjsDeps(dep);
+      }
+    };
+
+    walkCjsDeps('sanitize-html');
+
+    const missing = [...required].filter((pkg) => !bundled.has(pkg));
+    expect(missing).toEqual([]);
+  });
 });
