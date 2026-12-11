@@ -219,11 +219,17 @@ export function initSelectedWorkMotion(): () => void {
     return rowIndexMap.get(relatedRow) ?? null;
   };
 
+  const isLayerHidden = (layer: HTMLElement | null): boolean =>
+    !layer || window.getComputedStyle(layer).display === 'none';
+
   for (const row of rows) {
     const currentIndex = rowIndexMap.get(row) ?? 0;
     const layer = rowLayerMap.get(row) ?? null;
 
     const onMouseEnter = (event: MouseEvent) => {
+      if (isLayerHidden(layer)) {
+        return;
+      }
       const relatedIdx = getRelatedRowIndex(event.relatedTarget);
       const otherIndex = relatedIdx ?? activeHoveredIndex;
       const entryEdge = resolveRowEdge({
@@ -240,6 +246,10 @@ export function initSelectedWorkMotion(): () => void {
     };
 
     const onMouseLeave = (event: MouseEvent) => {
+      if (isLayerHidden(layer)) {
+        cancelRowScramble(row);
+        return;
+      }
       const relatedIdx = getRelatedRowIndex(event.relatedTarget);
       const exitEdge = resolveRowEdge({
         mode: 'leave',
@@ -258,6 +268,9 @@ export function initSelectedWorkMotion(): () => void {
     };
 
     const onFocus = () => {
+      if (isLayerHidden(layer)) {
+        return;
+      }
       if (activeHoveredIndex === currentIndex) {
         lastFocusedIndex = currentIndex;
         return;
@@ -273,6 +286,10 @@ export function initSelectedWorkMotion(): () => void {
       const nextFocusedIdx = getRelatedRowIndex(event.relatedTarget);
       if (nextFocusedIdx === null) {
         lastFocusedIndex = null;
+      }
+      if (isLayerHidden(layer)) {
+        cancelRowScramble(row);
+        return;
       }
       if (activeHoveredIndex === currentIndex) {
         return;
