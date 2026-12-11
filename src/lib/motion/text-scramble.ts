@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { prefersReducedMotion } from './easing';
 
 /**
  * Reusable text scramble & animation timing utilities:
@@ -12,6 +13,11 @@ export const ALPHABET_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 export const CIPHER_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 export const SYMBOL_CIPHER_CHARSET = "!@#$%^&*()_+-=[]{}|;:',.<>?/~";
 export const WORK_ROW_CIPHER_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#@%&*[]/;:';
+export const HEADER_CIPHER_CHARSET =
+  '!#$%&*+,-./:;<=>?@[]^_{|}~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+export const HEADER_SCRAMBLE_DURATION_MS = 600;
+export const HEADER_SCRAMBLE_FRAME_INTERVAL_MS = 45;
+export const HEADER_SCRAMBLE_HOLD_PHASE = 0.32;
 
 function easeOutCubic(t: number): number {
   const clamped = Math.min(1, Math.max(0, t));
@@ -37,6 +43,10 @@ function randomSymbolGlyph(): string {
 
 function randomWorkRowGlyph(): string {
   return randomFrom(WORK_ROW_CIPHER_CHARSET);
+}
+
+function randomHeaderCipherGlyph(): string {
+  return randomFrom(HEADER_CIPHER_CHARSET);
 }
 
 /**
@@ -144,6 +154,43 @@ export function computeWorkRowScrambleFrame(
   const resolvedCount = Math.floor(resolveProgress * target.length);
 
   let output = '';
+  for (let i = 0; i < target.length; i += 1) {
+    const ch = target[i];
+    if (/\s/.test(ch) || i < resolvedCount) {
+      output += ch;
+    } else {
+      output += pickGlyph(i);
+    }
+  }
+
+  return output;
+}
+
+/**
+ * Computes a single progressive left-to-right symbolic + alphanumeric cipher frame for global
+ * header navigation links (`!#$%&*+,-./:;<=>?@[]^_{|}~0-9A-Z`):
+ * - Holds a full-string cipher shimmer during the initial 32% so random glyphs are clearly
+ *   readable even on short 4-letter labels (`AZIS`, `HOME`, `WORK`, `BLOG`).
+ * - Resolves smoothly left-to-right across the remaining 68%, preserving whitespace and
+ *   guaranteeing exact convergence to `target` at `progress >= 1`.
+ */
+export function computeHeaderScrambleFrame(
+  target: string,
+  progress: number,
+  pickGlyph: (index: number) => string = randomHeaderCipherGlyph,
+): string {
+  if (progress >= 1 || target.length === 0) {
+    return target;
+  }
+
+  const clamped = Math.max(0, progress);
+  const resolveProgress =
+    clamped <= HEADER_SCRAMBLE_HOLD_PHASE
+      ? 0
+      : (clamped - HEADER_SCRAMBLE_HOLD_PHASE) / (1 - HEADER_SCRAMBLE_HOLD_PHASE);
+  const resolvedCount = Math.floor(resolveProgress * target.length);
+  let output = '';
+
   for (let i = 0; i < target.length; i += 1) {
     const ch = target[i];
     if (/\s/.test(ch) || i < resolvedCount) {
@@ -493,5 +540,86 @@ export function runWorkRowDualScramble(
       rafId = 0;
     }
     restoreAll();
+  };
+}
+
+/**
+ * Runs a GSAP-driven 600ms progressive left-to-right symbolic + alphanumeric cipher scramble
+ * on a global header navigation label (`45ms` distinct-glyph cadence with a 32% full-string
+ * burst hold), preserving whitespace, honoring `prefers-reduced-motion`, and cleanly
+ * restoring `target` upon completion or cancellation.
+ */
+export function runHeaderScramble(
+  element: { textContent: string | null },
+  target: string,
+  options: ScrambleOptions = {},
+): () => void {
+  const restore = () => {
+    if (element.textContent !== target) {
+      element.textContent = target;
+    }
+  };
+
+  if (target.length === 0 || prefersReducedMotion() || typeof window === 'undefined') {
+    restore();
+    options.onComplete?.();
+    return () => {
+      restore();
+    };
+  }
+
+  const durationMs = options.durationMs ?? HEADER_SCRAMBLE_DURATION_MS;
+  const frameIntervalMs = options.frameIntervalMs ?? HEADER_SCRAMBLE_FRAME_INTERVAL_MS;
+  const proxy = { progress: 0 };
+  let lastStepIndex = 0;
+  let lastRendered = '';
+  let cancelled = false;
+
+  const pickDistinctGlyph = (index: number): string => {
+    const prev = lastRendered[index];
+    const targetCh = target[index];
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const candidate = randomHeaderCipherGlyph();
+      if (candidate !== prev && candidate !== targetCh) {
+        return candidate;
+      }
+    }
+    return randomHeaderCipherGlyph();
+  };
+
+  const renderFrame = (progress: number) => {
+    const frame = computeHeaderScrambleFrame(target, progress, pickDistinctGlyph);
+    if (frame !== lastRendered) {
+      lastRendered = frame;
+      element.textContent = frame;
+    }
+  };
+
+  // Paint initial full-string cipher burst immediately on trigger
+  renderFrame(0);
+
+  const tween = gsap.to(proxy, {
+    progress: 1,
+    duration: Math.max(0.05, durationMs / 1000),
+    ease: 'none',
+    onUpdate: () => {
+      if (cancelled) return;
+      const stepIndex = Math.floor((proxy.progress * durationMs) / Math.max(1, frameIntervalMs));
+      if (proxy.progress >= 1 || stepIndex > lastStepIndex) {
+        lastStepIndex = stepIndex;
+        renderFrame(proxy.progress);
+      }
+    },
+    onComplete: () => {
+      if (cancelled) return;
+      restore();
+      options.onComplete?.();
+    },
+  });
+
+  return () => {
+    cancelled = true;
+    tween.kill();
+    restore();
   };
 }

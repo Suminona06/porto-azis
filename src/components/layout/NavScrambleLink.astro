@@ -1,0 +1,52 @@
+---
+interface Props {
+  href: string;
+  label: string;
+  isActive?: boolean;
+  variant?: 'nav' | 'brand';
+  class?: string;
+}
+
+const {
+  href,
+  label,
+  isActive = false,
+  variant = 'nav',
+  class: className = '',
+} = Astro.props;
+
+const displayLabel = label.toUpperCase();
+---
+
+<a
+  href={href}
+  data-nav-scramble-link
+  aria-current={isActive ? 'page' : undefined}
+  class:list={[
+    'nav-scramble-link group relative inline-flex min-h-11 items-center no-underline',
+    variant === 'brand'
+      ? 'nav-scramble-brand font-display text-xl font-semibold tracking-tight sm:text-2xl'
+      : 'nav-scramble-item font-mono-tech text-sm font-normal tracking-[0.08em]',
+    isActive && 'is-active',
+    className,
+  ]}
+>
+  <span class="sr-only">{displayLabel}</span>
+  <span aria-hidden="true" class="relative inline-block pb-1">
+    <span class="invisible block select-none whitespace-nowrap">{displayLabel}</span>
+    <span
+      data-nav-scramble-text={displayLabel}
+      class="pointer-events-none absolute top-0 left-0 whitespace-nowrap"
+    >
+      {displayLabel}
+    </span>
+    <span
+      aria-hidden="true"
+      data-nav-scramble-underline
+      class:list={[
+        'nav-scramble-underline pointer-events-none absolute right-0 bottom-0 left-0 h-[1px]',
+        isActive && 'is-active',
+      ]}
+    />
+  </span>
+</a>

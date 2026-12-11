@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import gsap from 'gsap';
+import { describe, expect, it, vi } from 'vitest';
 import {
   EDITORIAL_EASE_POINTS,
   TECH_ACCORDION_EASE_POINTS,
@@ -11,15 +12,26 @@ import { formatJakartaTime12h } from '../../src/lib/motion/clock';
 import {
   ALPHABET_CHARSET,
   CIPHER_ALPHABET,
+  HEADER_CIPHER_CHARSET,
+  HEADER_SCRAMBLE_DURATION_MS,
+  HEADER_SCRAMBLE_FRAME_INTERVAL_MS,
+  HEADER_SCRAMBLE_HOLD_PHASE,
   SYMBOL_CIPHER_CHARSET,
   WORK_ROW_CIPHER_CHARSET,
   computeAlphabetDecodeFrame,
   computeCipherFrame,
+  computeHeaderScrambleFrame,
   computeSeededWordDelays,
   computeSymbolCipherFrame,
   computeTrailingScrambleFrame,
   computeWorkRowScrambleFrame,
+  runHeaderScramble,
 } from '../../src/lib/motion/text-scramble';
+import {
+  NAV_UNDERLINE_ENTER_SEC,
+  NAV_UNDERLINE_LEAVE_SEC,
+  initNavScramble,
+} from '../../src/lib/motion/nav-scramble';
 import { resolveRowEdge } from '../../src/lib/motion/selected-work-motion';
 import {
   BLOG_CURTAIN_ENTER_SEC,
@@ -207,6 +219,134 @@ describe('text scramble frames', () => {
 
     expect(computeWorkRowScrambleFrame(target, 1, picker)).toBe(target);
     expect(computeWorkRowScrambleFrame(target, 1.5, picker)).toBe(target);
+  });
+
+  it('computes global header cipher frames with HEADER_CIPHER_CHARSET, initial shimmer hold, left-to-right resolution, whitespace preservation, and exact convergence', () => {
+    const expectedCharset = '!#$%&*+,-./:;<=>?@[]^_{|}~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    expect(HEADER_CIPHER_CHARSET).toBe(expectedCharset);
+    expect(HEADER_SCRAMBLE_DURATION_MS).toBe(600);
+    expect(HEADER_SCRAMBLE_FRAME_INTERVAL_MS).toBe(45);
+    expect(HEADER_SCRAMBLE_HOLD_PHASE).toBe(0.32);
+
+    const target = 'AZIS HOME';
+    const defaultStart = computeHeaderScrambleFrame(target, 0);
+    expect(defaultStart.length).toBe(target.length);
+    expect(defaultStart[4]).toBe(' ');
+    for (let i = 0; i < defaultStart.length; i += 1) {
+      if (i === 4) continue;
+      expect(HEADER_CIPHER_CHARSET).toContain(defaultStart[i]!);
+    }
+
+    const picker = (idx: number) => HEADER_CIPHER_CHARSET[idx % HEADER_CIPHER_CHARSET.length] ?? '#';
+    const start = computeHeaderScrambleFrame(target, 0, picker);
+    expect(start).toBe('!#$% *+,-');
+
+    // During initial 32% hold phase, all non-space glyphs remain scrambled so short words stay readable
+    const duringHold = computeHeaderScrambleFrame(target, 0.25, picker);
+    expect(duringHold).toBe('!#$% *+,-');
+
+    // Mid-resolve (progress = 0.66 => 50% of resolve phase) locks left half progressively
+    const mid = computeHeaderScrambleFrame(target, 0.66, picker);
+    expect(mid.slice(0, 5)).toBe('AZIS ');
+    expect(mid.slice(5)).toBe('*+,-');
+    expect(mid.length).toBe(target.length);
+
+    expect(computeHeaderScrambleFrame(target, 1, picker)).toBe(target);
+    expect(computeHeaderScrambleFrame(target, 1.4, picker)).toBe(target);
+    expect(computeHeaderScrambleFrame('', 0.3, picker)).toBe('');
+  });
+
+  it('runs GSAP header scramble safely under reduced motion, steps distinct glyphs, and restores exact target on cancellation', () => {
+    expect(NAV_UNDERLINE_ENTER_SEC).toBe(0.48);
+    expect(NAV_UNDERLINE_LEAVE_SEC).toBe(0.38);
+    const ssrNavCleanup = initNavScramble();
+    expect(typeof ssrNavCleanup).toBe('function');
+    ssrNavCleanup();
+
+    const el = { textContent: 'WORK' as string | null };
+    const onCompleteSsr = vi.fn();
+    const cancelSsr = runHeaderScramble(el, 'WORK', { onComplete: onCompleteSsr });
+    expect(el.textContent).toBe('WORK');
+    expect(onCompleteSsr).toHaveBeenCalledTimes(1);
+    cancelSsr();
+
+    const capturedTweens: Array<{
+      proxy: { progress: number };
+      vars: { duration?: number; onUpdate?: () => void; onComplete?: () => void };
+      kill: ReturnType<typeof vi.fn>;
+    }> = [];
+
+    const gsapToSpy = vi.spyOn(gsap, 'to').mockImplementation(((targetObj: unknown, vars: unknown) => {
+      const kill = vi.fn();
+      capturedTweens.push({
+        proxy: targetObj as { progress: number },
+        vars: vars as { duration?: number; onUpdate?: () => void; onComplete?: () => void },
+        kill,
+      });
+      return { kill } as unknown as gsap.core.Tween;
+    }) as typeof gsap.to);
+
+    try {
+      // Reduced-motion enabled: skips GSAP tween and keeps exact text
+      vi.stubGlobal('window', {
+        matchMedia: vi.fn(() => ({ matches: true })),
+      });
+
+      const reducedEl = { textContent: 'BLOG' as string | null };
+      const onCompleteReduced = vi.fn();
+      const cancelReduced = runHeaderScramble(reducedEl, 'BLOG', {
+        onComplete: onCompleteReduced,
+      });
+      expect(reducedEl.textContent).toBe('BLOG');
+      expect(gsapToSpy).not.toHaveBeenCalled();
+      expect(onCompleteReduced).toHaveBeenCalledTimes(1);
+      cancelReduced();
+
+      // Normal motion: starts scrambled, steps glyphs on GSAP updates, and cancels cleanly mid-flight
+      vi.stubGlobal('window', {
+        matchMedia: vi.fn(() => ({ matches: false })),
+      });
+
+      const activeEl = { textContent: 'ABOUT' as string | null };
+      const onCompleteCancelled = vi.fn();
+      const cancelActive = runHeaderScramble(activeEl, 'ABOUT', {
+        onComplete: onCompleteCancelled,
+      });
+      expect(gsapToSpy).toHaveBeenCalledTimes(1);
+      expect(capturedTweens[0]!.vars.duration).toBeCloseTo(0.6, 5);
+      const initialScrambled = activeEl.textContent ?? '';
+      expect(initialScrambled.length).toBe(5);
+      expect(initialScrambled).not.toBe('ABOUT');
+      for (const ch of initialScrambled) {
+        expect(HEADER_CIPHER_CHARSET).toContain(ch);
+      }
+
+      // Advance past one 45ms step inside the hold phase -> distinct scrambled frame
+      capturedTweens[0]!.proxy.progress = 0.1;
+      capturedTweens[0]!.vars.onUpdate?.();
+      expect(activeEl.textContent).not.toBe(initialScrambled);
+      expect(activeEl.textContent).not.toBe('ABOUT');
+
+      // Cancel mid-scramble -> kills GSAP tween and immediately restores exact target
+      cancelActive();
+      expect(capturedTweens[0]!.kill).toHaveBeenCalledTimes(1);
+      expect(activeEl.textContent).toBe('ABOUT');
+      expect(onCompleteCancelled).not.toHaveBeenCalled();
+
+      // Full completion -> restores exact target and calls onComplete
+      const fullEl = { textContent: 'HOME' as string | null };
+      const onCompleteFull = vi.fn();
+      runHeaderScramble(fullEl, 'HOME', { onComplete: onCompleteFull });
+      const fullTween = capturedTweens[1]!;
+      fullTween.proxy.progress = 1;
+      fullTween.vars.onUpdate?.();
+      fullTween.vars.onComplete?.();
+      expect(fullEl.textContent).toBe('HOME');
+      expect(onCompleteFull).toHaveBeenCalledTimes(1);
+    } finally {
+      gsapToSpy.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 
   it('resolves direction-aware vertical edges for row-to-row and external list entry/exit', () => {
