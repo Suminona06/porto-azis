@@ -11,6 +11,7 @@ Current codebase state relevant to implementation:
   - Left brand link currently renders lowercase `azis` with no scramble or underline.
   - Desktop nav items render `HOME`, `ABOUT`, `WORK`, `BLOG` via `.nav-link`; `BLOG` also carries `.nav-link-blog` (boxed inverted pill/rectangle tested by `tests/unit/navbar-styles.test.ts`).
   - `LocaleToggle.astro` (`EN / ID`) and `ThemeToggle.astro` sit in separate containers next to `<nav>`.
+  - On mobile (`< 768px`), `#mobile-nav-drawer` is a full-viewport dialog (`fixed inset-0 z-[var(--z-modal)] ... md:hidden`) currently toggled abruptly via an inline `<script is:inline>` adding/removing `hidden` with zero open/close motion.
 - **Homepage Contact CTA (`src/components/portfolio/ContactBanner.astro` + `src/styles/global.css`)**:
   - `ContactBanner.astro` is used exclusively on `src/pages/index.astro` for the `"LET'S HAVE A CHAT"` / `"GET IN TOUCH →"` block.
   - Currently uses `.button-primary`, which is also shared with admin forms (`PostEditor`, `AboutManager`, `ProjectManager`, `admin/login`) and blog error/retry buttons.
@@ -23,6 +24,7 @@ Current codebase state relevant to implementation:
 
 **Goals:**
 - Provide a single reusable Astro component (`src/components/layout/NavScrambleLink.astro`) + lightweight client controller (`src/lib/motion/nav-scramble.ts`) that powers both the brand link (`AZIS`) and all desktop navigation links (`HOME`, `ABOUT`, `WORK`, `BLOG`) with zero layout jitter and zero screen-reader noise.
+- Replace the abrupt inline mobile drawer toggle with a typed, GPU-composited GSAP controller (`src/lib/motion/mobile-nav-motion.ts`) that animates `#mobile-nav-drawer` smoothly on open and close across mobile browsers while keeping focus management, keyboard trapping, and rapid-tap interruption rock-solid.
 - Isolate the Homepage `"GET IN TOUCH →"` bottom-to-top rising fill CTA styling from shared admin/blog `.button-primary` buttons.
 - Refactor `SelectedWorkList.astro` (`variant="home"`) cleanly so `< 768px` renders the exact 3-tier vertical card layout (Tier 1 metadata, Tier 2 multi-line bold title, Tier 3 panoramic `aspect-[16/5]` banner/placeholder controlled by `hideEmptyMobilePlaceholder = false`) without disrupting `>= 768px` desktop curtain choreography or `/work` (`variant="work"`).
 - Keep all animations `prefers-reduced-motion`-safe and deterministic to unit test in Vitest.
@@ -85,6 +87,32 @@ Current codebase state relevant to implementation:
   - *Using one DOM tree with `mix-blend-difference` across both mobile and desktop*: Rejected because `mix-blend-difference` over an `<img>` banner in Tier 3 would invert photography colors! Separating the `md:hidden` mobile 3-tier layout from the `hidden md:grid` desktop curtain row guarantees full-color/accurate project images on mobile and preserves crisp desktop `mix-blend-difference` curtain inversion.
   - *Avoiding duplicate `<h3>` headings while preventing blend distortion on Tier 3 images*: Keep Tier 1 and Tier 2 inside a single semantic content wrapper with `md:mix-blend-difference` (normal ink tokens on `< 768px`, blend inversion on `>= 768px`) and a single `<h3>` using `md:truncate` (natural multi-line wrap on mobile, single-line on desktop), then place Tier 3 (`md:hidden`) as a sibling block beneath the text wrapper. This avoids duplicate `<h3>` elements in the accessibility tree and keeps mobile project imagery free of `mix-blend-difference` color distortion.
 
+### 4. Mobile Navigation Drawer GSAP Open/Close Choreography & Cross-Browser Performance
+
+- **Decision**: Extract `#mobile-nav-drawer` orchestration from the `<script is:inline>` block in `src/components/layout/Navbar.astro` into a dedicated, unit-testable module `src/lib/motion/mobile-nav-motion.ts` (`initMobileNavMotion`) initialized inside `Navbar.astro`'s bundled `<script>` alongside `initNavScramble()`.
+- **Compositor-Only GSAP Timeline (Lightweight on Mobile & Cross-Browser)**:
+  - Animate strictly GPU-composited properties (`yPercent`, `y`, `scaleX`, `rotate`, `opacity`) with `force3D: true`. Explicitly avoid full-screen `clip-path`, `backdrop-filter`, `filter`, `height`, or `top` animations, which trigger main-thread repaints or frame drops on iOS Safari WebKit and lower-tier Android GPUs.
+  - Reuse the site's existing easing curves from `src/lib/motion/easing.ts`:
+    - **Open (`~0.48s` total feel)**:
+      - Drawer container (`#mobile-nav-drawer`): `yPercent: -100 -> 0`, `opacity: 0.96 -> 1`, `duration: 0.48`, `ease: techAccordionEase` (`cubic-bezier(0.22, 1, 0.36, 1)` for immediate responsive launch and silky deceleration).
+      - Top header (`[data-mobile-nav-header]`): `y: -8 -> 0`, `opacity: 0 -> 1`, `duration: 0.28`, overlapping near start (`-=0.32`), plus close icon `[data-mobile-nav-close-icon]` micro-settle (`rotate: -45 -> 0`, `duration: 0.32`).
+      - Navigation rows (`[data-mobile-nav-item]`): `y: 22 -> 0`, `opacity: 0 -> 1`, `duration: 0.38`, `stagger: 0.045`, `ease: techAccordionEase`, paired with dedicated `1px` hairline rule spans (`[data-mobile-nav-divider]`) expanding left-to-right (`scaleX: 0 -> 1`, `transformOrigin: 'left center'`, `duration: 0.38`, `stagger: 0.045`) to echo the desktop `<NavScrambleLink />` hairline language.
+      - Footer (`[data-mobile-nav-footer]`): `y: 12 -> 0`, `opacity: 0 -> 1`, `duration: 0.3`, overlapping smoothly before rows finish.
+    - **Close (`~0.32s–0.34s` asymmetric fast exit)**:
+      - Contents (`[data-mobile-nav-header]`, `[data-mobile-nav-item]`, `[data-mobile-nav-footer]`): subtle fade-lift (`opacity: 0`, `y: -12`, `duration: 0.18`, `stagger: { each: 0.02, from: 'end' }`, `ease: 'power2.in'`).
+      - Drawer container: `yPercent: 0 -> -100`, `duration: 0.34`, `ease: editorialEase` (`cubic-bezier(0.77, 0, 0.175, 1)`), starting slightly overlapped (`-=0.1`).
+      - In `onComplete`: set `hidden`, reset `aria-expanded="false"`, release `document.body.style.overflow`, clear temporary `willChange` and inline GSAP transforms (`gsap.set(..., { clearProps: 'transform,opacity,willChange' })`), and return focus to `#mobile-menu-open-btn` when `restoreFocus` is `true`.
+- **Memory & Viewport Hygiene**:
+  - Apply `willChange: 'transform, opacity'` only at the start of an active open/close timeline and clear `willChange` in `onComplete` so mobile browsers do not retain idle full-screen GPU backing layers.
+  - Use `h-dvh` (with `inset-0` fallback) and `overscroll-contain` on `#mobile-nav-drawer` so iOS Safari's dynamic address bar and rubber-band scrolling never clip the footer or scroll the background page.
+- **Interruption, Breakpoint & Reduced-Motion Safety**:
+  - Maintain explicit state (`isOpen`) and an `activeTimeline` reference; invoking `openDrawer` or `closeDrawer` mid-flight kills `activeTimeline` cleanly and animates from the live visual state (never stranding elements at `opacity: 0` or leaving `hidden` desynchronized).
+  - Listen to `window.matchMedia('(min-width: 768px)')` and `pagehide` to force-reset scroll lock and drawer state if the user rotates/resizes to desktop or navigates away.
+  - When `prefersReducedMotion()` is `true`, skip all GSAP tweens and toggle `hidden`, `aria-expanded`, scroll lock, and focus synchronously.
+- **Alternatives Considered**:
+  - *CSS-only `@starting-style` / `transition-behavior: allow-discrete`*: Rejected because `@starting-style` / `allow-discrete` still has uneven support across older mobile Safari/Firefox versions, lacks synchronized multi-stage stagger + hairline choreography, and the request specifically specifies GSAP.
+  - *Full-screen GSAP `clip-path: inset(...)` reveal*: Rejected for mobile fullscreen overlays because animated full-viewport `clip-path` causes heavier rasterization cost on mid/low-end mobile GPUs compared to pure `translate3d` (`yPercent`) + `opacity`.
+
 ## Risks / Trade-offs
 
 - **[Tailwind v4 `duration-350` utility]** → Tailwind v4 does not ship a built-in `duration-350` scale step by default; use `duration-[350ms]` (or custom CSS transition `350ms cubic-bezier(0.22, 1, 0.36, 1)`) so the compiled CSS always emits `350ms`.
@@ -92,3 +120,5 @@ Current codebase state relevant to implementation:
 - **[Header hover scramble layout shift on proportional display font for `AZIS`]** → Mitigated by the invisible static sizer `<span>` reserving the exact rendered width and line-height of `AZIS` while the scrambled overlay animates in `absolute inset-0`.
 - **[Existing `tests/unit/navbar-styles.test.ts` expectations for `.nav-link-blog`]** → Update the unit test alongside the `Navbar.astro` and `global.css` refactor so CI verifies contrast across all unified `<NavScrambleLink />` states in both themes rather than asserting the superseded boxed `BLOG` style.
 - **[Client-side scramble initialization across Astro view transitions or page reload]** → Initialize `initNavScramble()` via a standard bundled `<script>` in `Navbar.astro` (matching `SelectedWorkList.astro`'s `<script>` pattern) with idempotent guard + `pagehide` cleanup so hover timers never leak.
+- **[Mobile Safari dynamic address bar & rapid drawer tap interruption]** → Mitigated by combining `inset-0` + `h-dvh` + `overscroll-contain` on `#mobile-nav-drawer`, killing any active GSAP timeline on re-entry, and always clearing `will-change` and inline transforms on close completion, desktop breakpoint crossing (`>= 768px`), and `pagehide`.
+- **[Migrating mobile drawer logic from `<script is:inline>` to bundled module]** → Keep deterministic unit tests in `tests/unit/mobile-nav-motion.test.ts` covering `aria-expanded`, Tab/Shift+Tab focus trap, `Escape` close, focus restoration, rapid interruption, and reduced-motion instant fallback so zero accessibility behavior regresses.

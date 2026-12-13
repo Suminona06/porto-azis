@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines 1:1 visual, motion, and responsive layout parity for the global top header hover choreography (random-character cipher scramble and expanding `1px` bottom underline), the Homepage `"GET IN TOUCH →"` pill button bottom-to-top fill inversion animation, the 3-tier vertical mobile (`< 768px`) Homepage Selected Work card layout with panoramic banner placeholder and optional empty-state collapse, and `prefers-reduced-motion` accessibility behavior.
+Defines 1:1 visual, motion, and responsive layout parity for the global top header hover choreography (random-character cipher scramble and expanding `1px` bottom underline), smooth GPU-composited GSAP open/close choreography for the mobile (`< 768px`) navigation drawer, the Homepage `"GET IN TOUCH →"` pill button bottom-to-top fill inversion animation, the 3-tier vertical mobile (`< 768px`) Homepage Selected Work card layout with panoramic banner placeholder and optional empty-state collapse, and `prefers-reduced-motion` accessibility behavior.
 
 ## ADDED Requirements
 
@@ -71,14 +71,43 @@ The Homepage `Selected Work` section on mobile viewports (`< 768px`) SHALL match
 - **WHEN** the Homepage Selected Work section renders on desktop viewports (`>= 768px`)
 - **THEN** it SHALL preserve the horizontal numbered row layout, hover curtain reveal, and desktop preview thumbnail slot (also falling back to the structured monochrome placeholder surface when `project.banner_url` is absent).
 
+### Requirement: Mobile Navigation Drawer Smooth GSAP Open and Close Choreography
+
+The mobile (`< 768px`) navigation drawer (`#mobile-nav-drawer`) SHALL open and close with a smooth, editorial monochrome GSAP animation that remains lightweight and 60fps-capable across mobile devices and major mobile browsers (iOS Safari, Android Chrome, Samsung Internet, Firefox Mobile) while preserving full dialog accessibility.
+
+#### Scenario: Smooth GPU-composited GSAP open choreography aligned with monochrome editorial theme
+
+- **WHEN** the user activates the mobile menu trigger button (`#mobile-menu-open-btn`) on a mobile viewport (`< 768px`) with reduced motion disabled
+- **THEN** `#mobile-nav-drawer` SHALL reveal smoothly via a GSAP timeline using only GPU-composited `transform` and `opacity` properties (`force3D: true`):
+  1. The full-viewport drawer container glides downward into view (`yPercent: -100 -> 0`, `opacity: 0.96 -> 1`, `~0.48s` with `techAccordionEase` / `cubic-bezier(0.22, 1, 0.36, 1)`).
+  2. The top drawer header bar (`NAVIGATION` label and square `X` close button) settles softly into place (`y: -8 -> 0`, `opacity: 0 -> 1`, with subtle close icon rotation settle `rotate: -45 -> 0`).
+  3. The `/01` through `/04` navigation rows (`HOME`, `ABOUT`, `WORK`, `BLOG`) enter with a tight editorial stagger (`~0.045s` stagger, `y: 22 -> 0`, `opacity: 0 -> 1`, `~0.38s`) paired with left-to-right `1px` hairline divider reveals (`scaleX: 0 -> 1`, `transformOrigin: "left center"`).
+  4. The drawer footer controls (`EN / ID` and theme toggle) settle gently (`y: 12 -> 0`, `opacity: 0 -> 1`) to complete the opening choreography.
+- **THEN** the trigger button SHALL update `aria-expanded="true"`, body scrolling SHALL be locked cleanly while open, and keyboard focus SHALL move to `#mobile-menu-close-btn`.
+
+#### Scenario: Crisp reverse GSAP close choreography on close button, Escape, or navigation
+
+- **WHEN** the user closes the open mobile drawer via `#mobile-menu-close-btn` or the `Escape` key with reduced motion disabled
+- **THEN** a faster asymmetric GSAP closing timeline (`~0.32s–0.34s` total) SHALL fade and subtly lift the drawer contents (`opacity: 0`, `y: -12`) while gliding the drawer container cleanly upward (`yPercent: 0 -> -100`, `editorialEase` / `cubic-bezier(0.77, 0, 0.175, 1)`)
+- **THEN** upon timeline completion (`onComplete`), `#mobile-nav-drawer` SHALL receive `hidden`, `aria-expanded` SHALL reset to `"false"`, body scroll lock SHALL be released, temporary `will-change` and inline transform/opacity overrides SHALL be cleared, and focus SHALL return to `#mobile-menu-open-btn` when `restoreFocus` is requested.
+- **WHEN** the user taps a mobile navigation link, resizes the viewport to desktop (`>= 768px`), or triggers `pagehide` while the drawer is open or closing
+- **THEN** any active GSAP timeline SHALL be cleaned up without leaking `document.body.style.overflow = "hidden"` or leaving dialog state wedged.
+
+#### Scenario: Rapid tap interruption safety and cross-browser mobile performance
+
+- **WHEN** the user taps open and close rapidly mid-animation (interrupting an in-flight open or close timeline)
+- **THEN** the controller SHALL immediately kill the in-flight GSAP timeline and transition cleanly into the newly requested state without leaving the drawer stuck `hidden`, stuck visible, or stuck with invisible (`opacity: 0`) items.
+- **THEN** the mobile drawer animation SHALL NOT animate layout-triggering or heavy mobile-repaint properties (`height`, `top`, `left`, `clip-path`, `backdrop-filter`, or `filter`) on the full-screen overlay, and SHALL apply `will-change` only while animating and clear it immediately after completion.
+
 ### Requirement: Accessibility and Reduced-Motion Compliance
 
-All new header hover effects, Homepage CTA fill transitions, and mobile Selected Work layouts SHALL remain keyboard-accessible, screen-reader-safe, and fully compliant with `prefers-reduced-motion: reduce`.
+All new header hover effects, mobile navigation drawer open/close transitions, Homepage CTA fill transitions, and mobile Selected Work layouts SHALL remain keyboard-accessible, screen-reader-safe, and fully compliant with `prefers-reduced-motion: reduce`.
 
-#### Scenario: Reduced motion disables scramble, rising curtain wipe, and arrow translation
+#### Scenario: Reduced motion disables scramble, drawer GSAP choreography, rising curtain wipe, and arrow translation
 
 - **WHEN** the user has `prefers-reduced-motion: reduce` enabled
 - **THEN** header navigation links SHALL NOT run character scramble intervals and SHALL apply hover/active ink and underline states without animated transforms
+- **THEN** `#mobile-nav-drawer` SHALL bypass GSAP open/close timelines and toggle `hidden`, `aria-expanded`, body scroll lock, focus trap, `Escape` handling, and focus restoration instantaneously
 - **THEN** the Homepage `"GET IN TOUCH →"` pill button SHALL disable the bottom-to-top translate wipe and arrow translation, using an instant `#FFFFFF` background and `#000000` foreground hover/focus color inversion instead
 - **THEN** all card dimensions, wrapping titles, and panoramic banner proportions SHALL remain intact with zero layout shift.
 

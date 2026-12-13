@@ -83,9 +83,12 @@ const navItems = [
   aria-modal="true"
   aria-labelledby="mobile-nav-heading"
   hidden
-  class="fixed inset-0 z-[var(--z-modal)] flex flex-col justify-between bg-[var(--bg-primary)] px-6 py-5 text-[var(--text-primary)] md:hidden"
+  class="mobile-nav-drawer fixed inset-0 z-[var(--z-modal)] flex h-dvh flex-col justify-between overflow-y-auto overscroll-contain bg-[var(--bg-primary)] px-6 py-5 text-[var(--text-primary)] md:hidden"
 >
-  <div class="flex items-center justify-between border-b border-[var(--border-light)] pb-4">
+  <div
+    data-mobile-nav-header
+    class="flex items-center justify-between border-b border-[var(--border-light)] pb-4"
+  >
     <span
       id="mobile-nav-heading"
       class="font-mono-tech text-xs tracking-[0.14em] uppercase text-[var(--text-muted)]"
@@ -100,6 +103,7 @@ const navItems = [
       class="inline-flex min-h-11 min-w-11 items-center justify-center border border-[var(--border-strong)] bg-transparent text-[var(--text-primary)] transition-colors hover:bg-[var(--hover-surface)]"
     >
       <svg
+        data-mobile-nav-close-icon
         class="h-5 w-5"
         viewBox="0 0 24 24"
         fill="none"
@@ -118,9 +122,10 @@ const navItems = [
         <a
           href={item.href}
           data-mobile-nav-link
+          data-mobile-nav-item
           aria-current={isActive(item.href) ? 'page' : undefined}
           class:list={[
-            'group flex min-h-14 items-baseline justify-between border-b border-[var(--border-light)] py-3 no-underline transition-colors',
+            'group relative flex min-h-14 items-baseline justify-between py-3 no-underline transition-colors',
             isActive(item.href) ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]',
           ]}
         >
@@ -128,81 +133,30 @@ const navItems = [
           <span class="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
             {item.label}
           </span>
+          <span
+            aria-hidden="true"
+            data-mobile-nav-divider
+            class="pointer-events-none absolute inset-x-0 bottom-0 h-px origin-left bg-[var(--border-light)]"
+          />
         </a>
       ))
     }
   </nav>
 
-  <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-light)] pt-5">
+  <div
+    data-mobile-nav-footer
+    class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-light)] pt-5"
+  >
     <LocaleToggle locale={locale} currentPath={currentPath} />
     <ThemeToggle copy={copy} idPrefix="drawer" />
   </div>
 </div>
 
-<script is:inline>
-  (function () {
-    const openBtn = document.getElementById('mobile-menu-open-btn');
-    const drawer = document.getElementById('mobile-nav-drawer');
-    const closeBtn = document.getElementById('mobile-menu-close-btn');
-    if (!openBtn || !drawer || !closeBtn) return;
-
-    const getFocusable = () =>
-      Array.from(
-        drawer.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
-      );
-
-    function openDrawer() {
-      drawer.removeAttribute('hidden');
-      openBtn.setAttribute('aria-expanded', 'true');
-      document.body.style.overflow = 'hidden';
-      closeBtn.focus();
-    }
-
-    function closeDrawer(restoreFocus) {
-      drawer.setAttribute('hidden', '');
-      openBtn.setAttribute('aria-expanded', 'false');
-      document.body.style.overflow = '';
-      if (restoreFocus) openBtn.focus();
-    }
-
-    openBtn.addEventListener('click', openDrawer);
-    closeBtn.addEventListener('click', function () {
-      closeDrawer(true);
-    });
-
-    drawer.querySelectorAll('[data-mobile-nav-link]').forEach(function (link) {
-      link.addEventListener('click', function () {
-        closeDrawer(false);
-      });
-    });
-
-    document.addEventListener('keydown', function (event) {
-      if (drawer.hasAttribute('hidden')) return;
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        closeDrawer(true);
-        return;
-      }
-      if (event.key === 'Tab') {
-        const focusable = getFocusable();
-        if (focusable.length === 0) return;
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
-      }
-    });
-  })();
-</script>
-
 <script>
+  import { initMobileNavMotion } from '../../lib/motion/mobile-nav-motion';
   import { initNavScramble } from '../../lib/motion/nav-scramble';
 
   initNavScramble();
+  initMobileNavMotion();
 </script>
 

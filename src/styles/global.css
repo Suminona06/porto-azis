@@ -372,6 +372,12 @@
   }
 }
 
+.mobile-nav-drawer {
+  height: 100vh;
+  height: 100dvh;
+  overscroll-behavior: contain;
+}
+
 .tech-card {
   color: #737373;
   transition:
