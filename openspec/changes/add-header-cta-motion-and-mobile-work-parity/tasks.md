@@ -19,7 +19,7 @@
 
 ## 4. End-to-End Parity & Reduced-Motion Verification
 
-- [ ] 4.1 Run `npm test`, `npm run check`, and `npm run build` and verify zero TypeScript, Astro, or Vitest regressions across the codebase.
+- [x] 4.1 Run `npm test`, `npm run check`, and `npm run build` and verify zero TypeScript, Astro, or Vitest regressions across the codebase.
 - [ ] 4.2 Visually and interactively verify all three surfaces in a browser at mobile (`375px`) and desktop (`1440px`) viewports in both Dark and Light themes:
   - Header hover scramble (`350ms`) + left-to-right `1px` underline across `AZIS`, `HOME`, `ABOUT`, `WORK`, `BLOG`, persistent active route underline, and zero scramble/underline on `EN / ID` and theme toggle.
   - Homepage `"GET IN TOUCH →"` bottom-to-top `#FFFFFF` fill sweep, live `mix-blend-difference` character inversion, arrow `translate-x-1` nudge, and smooth downward retract on pointer leave.

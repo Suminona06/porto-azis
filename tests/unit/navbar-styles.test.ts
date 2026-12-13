@@ -253,7 +253,7 @@ describe('unified header NavScrambleLink contrast and choreography cascade', () 
     expect(globalCss).toContain('transform-origin: left center;');
     expect(globalCss).toContain('transform: scaleX(0);');
     expect(globalCss).toContain('transform: scaleX(1);');
-    expect(globalCss).toContain('transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);');
+    expect(globalCss).toContain('transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);');
   });
 
   it('wires NavScrambleLink across brand and desktop nav items while excluding LocaleToggle and ThemeToggle', () => {

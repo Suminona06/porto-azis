@@ -342,7 +342,7 @@
 .nav-scramble-link {
   color: var(--nav-link-ink);
   background-color: transparent;
-  transition: color 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: color 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .nav-scramble-link:hover,
@@ -911,11 +911,8 @@
   }
 
   .nav-scramble-underline {
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
     will-change: transform;
-  }
-
-  .nav-scramble-link:not([data-nav-motion-ready="true"]) .nav-scramble-underline {
-    transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .work-cta-underline {

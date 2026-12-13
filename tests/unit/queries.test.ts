@@ -135,5 +135,65 @@ describe('queries fallback and error handling', () => {
     expect(errorRes.isPlaceholder).toBe(false);
     expect(errorRes.posts).toEqual([]);
   });
+
+  it('preserves empty banner_url on portfolio projects so monochrome placeholders and collapse flags work', async () => {
+    const placeholderRes = await fetchPortfolioProjects(null);
+    expect(placeholderRes.isPlaceholder).toBe(true);
+    for (const project of placeholderRes.data) {
+      expect(project.banner_url).toBe('');
+    }
+
+    const mockClient = {
+      from: () => ({
+        select: () => ({
+          order: () => ({
+            order: async () => ({
+              data: [
+                {
+                  id: 'proj-empty',
+                  title: 'Empty Banner Project',
+                  tech_stack: ['ASTRO'],
+                  external_url: 'https://example.com/empty',
+                  banner_url: '',
+                  year: '2026',
+                  featured_on_home: true,
+                  sort_order: 1,
+                },
+                {
+                  id: 'proj-unsafe',
+                  title: 'Unsafe Banner Project',
+                  tech_stack: ['LINUX'],
+                  external_url: 'https://example.com/unsafe',
+                  banner_url: 'javascript:alert(1)',
+                  year: '2026',
+                  featured_on_home: true,
+                  sort_order: 2,
+                },
+                {
+                  id: 'proj-valid',
+                  title: 'Valid Banner Project',
+                  tech_stack: ['DOCKER'],
+                  external_url: 'https://example.com/valid',
+                  banner_url: 'https://cdn.example.com/banner.webp',
+                  year: '2026',
+                  featured_on_home: true,
+                  sort_order: 3,
+                },
+              ],
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    };
+
+    const result = await fetchPortfolioProjects(mockClient as never);
+    expect(result.isPlaceholder).toBe(false);
+    expect(result.data.map((project) => project.banner_url)).toEqual([
+      '',
+      '',
+      'https://cdn.example.com/banner.webp',
+    ]);
+  });
 });
 

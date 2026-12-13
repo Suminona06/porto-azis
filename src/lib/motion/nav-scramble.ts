@@ -1,26 +1,18 @@
-import gsap from 'gsap';
-import { getReducedMotionMediaQuery, prefersReducedMotion, techAccordionEase } from './easing';
+import { getReducedMotionMediaQuery, prefersReducedMotion } from './easing';
 import {
   HEADER_SCRAMBLE_DURATION_MS,
   HEADER_SCRAMBLE_FRAME_INTERVAL_MS,
   runHeaderScramble,
 } from './text-scramble';
 
-export const NAV_UNDERLINE_ENTER_SEC = 0.48;
-export const NAV_UNDERLINE_LEAVE_SEC = 0.38;
-
-function isLinkActive(link: HTMLElement): boolean {
-  return link.getAttribute('aria-current') === 'page' || link.classList.contains('is-active');
-}
-
 /**
- * Orchestrates synchronized GSAP header link choreography on `[data-nav-scramble-link]` items:
- * - Progressive 600ms symbolic + alphanumeric cipher scramble (`45ms` readable glyph cadence)
- * - Smooth GSAP left-to-right `1px` underline expansion (`0.48s` cubic-bezier(0.22, 1, 0.36, 1))
- *   and seamless reversal (`0.38s` power3.inOut) on pointer leave / blur, while keeping the active
- *   route underline pinned at `scaleX: 1`.
- * - Full cancellation and reduced-motion compliance on `mouseleave`, `blur`, `pagehide`, or
- *   `prefers-reduced-motion: reduce` activation.
+ * Binds progressive 350ms symbolic + alphanumeric cipher scramble playback to
+ * `[data-nav-scramble-link]` header links on `mouseenter` / `focus`, cancelling cleanly on
+ * `mouseleave`, `blur`, `pagehide`, or `prefers-reduced-motion: reduce`.
+ *
+ * The synchronized `1px` bottom underline transition is handled natively in CSS
+ * (`.nav-scramble-underline`) so `:hover`, `:focus-visible`, `[aria-current="page"]`, and
+ * reduced-motion rules never conflict with inline JS transforms.
  *
  * Explicitly scoped to `[data-nav-scramble-link]` so `EN / ID` locale and theme toggles
  * remain untouched.
@@ -40,7 +32,6 @@ export function initNavScramble(root?: ParentNode): () => void {
   }
 
   const activeCancels = new Map<HTMLElement, () => void>();
-  const underlineMap = new Map<HTMLElement, HTMLElement | null>();
   const hoveredLinks = new Set<HTMLElement>();
   const cleanups: Array<() => void> = [];
 
@@ -67,57 +58,12 @@ export function initNavScramble(root?: ParentNode): () => void {
     }
   };
 
-  const expandUnderline = (underlineEl: HTMLElement | null) => {
-    if (!underlineEl || prefersReducedMotion()) return;
-    gsap.killTweensOf(underlineEl);
-    gsap.to(underlineEl, {
-      scaleX: 1,
-      transformOrigin: 'left center',
-      duration: NAV_UNDERLINE_ENTER_SEC,
-      ease: techAccordionEase,
-      overwrite: 'auto',
-    });
-  };
-
-  const retractUnderline = (link: HTMLElement, underlineEl: HTMLElement | null) => {
-    if (!underlineEl || prefersReducedMotion() || isLinkActive(link)) return;
-    gsap.killTweensOf(underlineEl);
-    gsap.to(underlineEl, {
-      scaleX: 0,
-      transformOrigin: 'left center',
-      duration: NAV_UNDERLINE_LEAVE_SEC,
-      ease: 'power3.inOut',
-      overwrite: 'auto',
-    });
-  };
-
-  const syncUnderlineStaticState = (clearInline: boolean) => {
-    for (const [link, underlineEl] of underlineMap.entries()) {
-      if (!underlineEl) continue;
-      gsap.killTweensOf(underlineEl);
-      if (clearInline) {
-        gsap.set(underlineEl, { clearProps: 'transform,transformOrigin' });
-      } else {
-        gsap.set(underlineEl, {
-          scaleX: isLinkActive(link) ? 1 : 0,
-          transformOrigin: 'left center',
-        });
-      }
-    }
-  };
-
-  const triggerLink = (
-    link: HTMLElement,
-    textEl: HTMLElement,
-    underlineEl: HTMLElement | null,
-    originalText: string,
-  ) => {
+  const triggerLink = (link: HTMLElement, textEl: HTMLElement, originalText: string) => {
     if (prefersReducedMotion()) {
       cancelLink(link, textEl, originalText);
       return;
     }
 
-    expandUnderline(underlineEl);
     activeCancels.get(link)?.();
     const cancel = runHeaderScramble(textEl, originalText, {
       durationMs: HEADER_SCRAMBLE_DURATION_MS,
@@ -131,8 +77,6 @@ export function initNavScramble(root?: ParentNode): () => void {
     activeCancels.set(link, cancel);
   };
 
-  const reducedOnInit = prefersReducedMotion();
-
   for (const link of links) {
     const textEl = link.querySelector<HTMLElement>('[data-nav-scramble-text]');
     if (!textEl) continue;
@@ -140,39 +84,26 @@ export function initNavScramble(root?: ParentNode): () => void {
     const originalText = textEl.dataset.navScrambleText ?? textEl.textContent ?? '';
     if (originalText.length === 0) continue;
 
-    const underlineEl = link.querySelector<HTMLElement>('[data-nav-scramble-underline]');
-    underlineMap.set(link, underlineEl);
-
     link.dataset.navScrambleBound = 'true';
-    link.dataset.navMotionReady = 'true';
-
-    if (underlineEl && !reducedOnInit) {
-      gsap.set(underlineEl, {
-        scaleX: isLinkActive(link) ? 1 : 0,
-        transformOrigin: 'left center',
-      });
-    }
 
     const onMouseEnter = () => {
       hoveredLinks.add(link);
-      triggerLink(link, textEl, underlineEl, originalText);
+      triggerLink(link, textEl, originalText);
     };
 
     const onMouseLeave = () => {
       hoveredLinks.delete(link);
       cancelLink(link, textEl, originalText);
-      retractUnderline(link, underlineEl);
     };
 
     const onFocus = () => {
       if (hoveredLinks.has(link)) return;
-      triggerLink(link, textEl, underlineEl, originalText);
+      triggerLink(link, textEl, originalText);
     };
 
     const onBlur = () => {
       if (hoveredLinks.has(link)) return;
       cancelLink(link, textEl, originalText);
-      retractUnderline(link, underlineEl);
     };
 
     link.addEventListener('mouseenter', onMouseEnter);
@@ -182,17 +113,12 @@ export function initNavScramble(root?: ParentNode): () => void {
 
     cleanups.push(() => {
       cancelLink(link, textEl, originalText);
-      if (underlineEl) {
-        gsap.killTweensOf(underlineEl);
-        gsap.set(underlineEl, { clearProps: 'transform,transformOrigin' });
-      }
       hoveredLinks.delete(link);
       link.removeEventListener('mouseenter', onMouseEnter);
       link.removeEventListener('mouseleave', onMouseLeave);
       link.removeEventListener('focus', onFocus);
       link.removeEventListener('blur', onBlur);
       delete link.dataset.navScrambleBound;
-      delete link.dataset.navMotionReady;
     });
   }
 
@@ -200,16 +126,12 @@ export function initNavScramble(root?: ParentNode): () => void {
   const handleReducedMotionChange = (event: MediaQueryListEvent) => {
     if (event.matches) {
       cancelAllScrambles();
-      syncUnderlineStaticState(true);
-    } else {
-      syncUnderlineStaticState(false);
     }
   };
   mql?.addEventListener('change', handleReducedMotionChange);
 
   const onPageHide = () => {
     cancelAllScrambles();
-    syncUnderlineStaticState(prefersReducedMotion());
   };
   window.addEventListener('pagehide', onPageHide);
 
@@ -218,7 +140,6 @@ export function initNavScramble(root?: ParentNode): () => void {
     for (const cleanup of cleanups) {
       cleanup();
     }
-    underlineMap.clear();
     hoveredLinks.clear();
     mql?.removeEventListener('change', handleReducedMotionChange);
     window.removeEventListener('pagehide', onPageHide);

@@ -100,7 +100,7 @@ function normalizeProject(row: ProjectItem): ProjectItem {
     ...row,
     tech_stack: Array.isArray(row.tech_stack) ? row.tech_stack : [],
     external_url: sanitizeExternalUrlOrFallback(row.external_url, 'https://github.com/'),
-    banner_url: sanitizeMediaUrlOrFallback(row.banner_url, '/placeholders/work-placeholder.svg'),
+    banner_url: sanitizeMediaUrlOrFallback(row.banner_url, ''),
   };
 }
 

@@ -15,9 +15,9 @@ export const SYMBOL_CIPHER_CHARSET = "!@#$%^&*()_+-=[]{}|;:',.<>?/~";
 export const WORK_ROW_CIPHER_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#@%&*[]/;:';
 export const HEADER_CIPHER_CHARSET =
   '!#$%&*+,-./:;<=>?@[]^_{|}~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-export const HEADER_SCRAMBLE_DURATION_MS = 600;
-export const HEADER_SCRAMBLE_FRAME_INTERVAL_MS = 45;
-export const HEADER_SCRAMBLE_HOLD_PHASE = 0.32;
+export const HEADER_SCRAMBLE_DURATION_MS = 350;
+export const HEADER_SCRAMBLE_FRAME_INTERVAL_MS = 32;
+export const HEADER_SCRAMBLE_HOLD_PHASE = 0.2;
 
 function easeOutCubic(t: number): number {
   const clamped = Math.min(1, Math.max(0, t));
@@ -169,9 +169,9 @@ export function computeWorkRowScrambleFrame(
 /**
  * Computes a single progressive left-to-right symbolic + alphanumeric cipher frame for global
  * header navigation links (`!#$%&*+,-./:;<=>?@[]^_{|}~0-9A-Z`):
- * - Holds a full-string cipher shimmer during the initial 32% so random glyphs are clearly
- *   readable even on short 4-letter labels (`AZIS`, `HOME`, `WORK`, `BLOG`).
- * - Resolves smoothly left-to-right across the remaining 68%, preserving whitespace and
+ * - Holds a brief full-string cipher shimmer during the initial 20% so random glyphs read
+ *   clearly even on short 4-letter labels (`AZIS`, `HOME`, `WORK`, `BLOG`).
+ * - Resolves smoothly left-to-right across the remaining 80%, preserving whitespace and
  *   guaranteeing exact convergence to `target` at `progress >= 1`.
  */
 export function computeHeaderScrambleFrame(
@@ -544,8 +544,8 @@ export function runWorkRowDualScramble(
 }
 
 /**
- * Runs a GSAP-driven 600ms progressive left-to-right symbolic + alphanumeric cipher scramble
- * on a global header navigation label (`45ms` distinct-glyph cadence with a 32% full-string
+ * Runs a GSAP-driven 350ms progressive left-to-right symbolic + alphanumeric cipher scramble
+ * on a global header navigation label (`32ms` distinct-glyph cadence with a 20% full-string
  * burst hold), preserving whitespace, honoring `prefers-reduced-motion`, and cleanly
  * restoring `target` upon completion or cancellation.
  */

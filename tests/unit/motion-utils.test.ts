@@ -27,11 +27,7 @@ import {
   computeWorkRowScrambleFrame,
   runHeaderScramble,
 } from '../../src/lib/motion/text-scramble';
-import {
-  NAV_UNDERLINE_ENTER_SEC,
-  NAV_UNDERLINE_LEAVE_SEC,
-  initNavScramble,
-} from '../../src/lib/motion/nav-scramble';
+import { initNavScramble } from '../../src/lib/motion/nav-scramble';
 import { resolveRowEdge } from '../../src/lib/motion/selected-work-motion';
 import {
   BLOG_CURTAIN_ENTER_SEC,
@@ -224,9 +220,9 @@ describe('text scramble frames', () => {
   it('computes global header cipher frames with HEADER_CIPHER_CHARSET, initial shimmer hold, left-to-right resolution, whitespace preservation, and exact convergence', () => {
     const expectedCharset = '!#$%&*+,-./:;<=>?@[]^_{|}~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     expect(HEADER_CIPHER_CHARSET).toBe(expectedCharset);
-    expect(HEADER_SCRAMBLE_DURATION_MS).toBe(600);
-    expect(HEADER_SCRAMBLE_FRAME_INTERVAL_MS).toBe(45);
-    expect(HEADER_SCRAMBLE_HOLD_PHASE).toBe(0.32);
+    expect(HEADER_SCRAMBLE_DURATION_MS).toBe(350);
+    expect(HEADER_SCRAMBLE_FRAME_INTERVAL_MS).toBe(32);
+    expect(HEADER_SCRAMBLE_HOLD_PHASE).toBe(0.2);
 
     const target = 'AZIS HOME';
     const defaultStart = computeHeaderScrambleFrame(target, 0);
@@ -241,12 +237,12 @@ describe('text scramble frames', () => {
     const start = computeHeaderScrambleFrame(target, 0, picker);
     expect(start).toBe('!#$% *+,-');
 
-    // During initial 32% hold phase, all non-space glyphs remain scrambled so short words stay readable
-    const duringHold = computeHeaderScrambleFrame(target, 0.25, picker);
+    // During initial 20% hold phase, all non-space glyphs remain scrambled so short words stay readable
+    const duringHold = computeHeaderScrambleFrame(target, 0.15, picker);
     expect(duringHold).toBe('!#$% *+,-');
 
-    // Mid-resolve (progress = 0.66 => 50% of resolve phase) locks left half progressively
-    const mid = computeHeaderScrambleFrame(target, 0.66, picker);
+    // Mid-resolve (progress = 0.6 => 50% of resolve phase) locks left half progressively
+    const mid = computeHeaderScrambleFrame(target, 0.6, picker);
     expect(mid.slice(0, 5)).toBe('AZIS ');
     expect(mid.slice(5)).toBe('*+,-');
     expect(mid.length).toBe(target.length);
@@ -257,8 +253,6 @@ describe('text scramble frames', () => {
   });
 
   it('runs GSAP header scramble safely under reduced motion, steps distinct glyphs, and restores exact target on cancellation', () => {
-    expect(NAV_UNDERLINE_ENTER_SEC).toBe(0.48);
-    expect(NAV_UNDERLINE_LEAVE_SEC).toBe(0.38);
     const ssrNavCleanup = initNavScramble();
     expect(typeof ssrNavCleanup).toBe('function');
     ssrNavCleanup();
@@ -313,7 +307,7 @@ describe('text scramble frames', () => {
         onComplete: onCompleteCancelled,
       });
       expect(gsapToSpy).toHaveBeenCalledTimes(1);
-      expect(capturedTweens[0]!.vars.duration).toBeCloseTo(0.6, 5);
+      expect(capturedTweens[0]!.vars.duration).toBeCloseTo(0.35, 5);
       const initialScrambled = activeEl.textContent ?? '';
       expect(initialScrambled.length).toBe(5);
       expect(initialScrambled).not.toBe('ABOUT');
@@ -321,7 +315,7 @@ describe('text scramble frames', () => {
         expect(HEADER_CIPHER_CHARSET).toContain(ch);
       }
 
-      // Advance past one 45ms step inside the hold phase -> distinct scrambled frame
+      // Advance past one 32ms step inside the hold phase -> distinct scrambled frame
       capturedTweens[0]!.proxy.progress = 0.1;
       capturedTweens[0]!.vars.onUpdate?.();
       expect(activeEl.textContent).not.toBe(initialScrambled);
@@ -343,6 +337,121 @@ describe('text scramble frames', () => {
       fullTween.vars.onComplete?.();
       expect(fullEl.textContent).toBe('HOME');
       expect(onCompleteFull).toHaveBeenCalledTimes(1);
+    } finally {
+      gsapToSpy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('binds initNavScramble DOM hover, focus, reduced-motion cancellation, and cleanup cleanly', () => {
+    const linkListeners = new Map<string, Array<() => void>>();
+    const windowListeners = new Map<string, Array<() => void>>();
+    let reducedMotionMatches = false;
+    const mqlState: { listener: ((event: MediaQueryListEvent) => void) | null } = {
+      listener: null,
+    };
+
+    const textEl = {
+      dataset: { navScrambleText: 'WORK' } as Record<string, string | undefined>,
+      textContent: 'WORK' as string | null,
+    };
+
+    const linkEl = {
+      dataset: {} as Record<string, string | undefined>,
+      querySelector: (selector: string) =>
+        selector === '[data-nav-scramble-text]' ? textEl : null,
+      addEventListener: (type: string, fn: () => void) => {
+        const list = linkListeners.get(type) ?? [];
+        list.push(fn);
+        linkListeners.set(type, list);
+      },
+      removeEventListener: (type: string, fn: () => void) => {
+        const list = linkListeners.get(type) ?? [];
+        linkListeners.set(
+          type,
+          list.filter((item) => item !== fn),
+        );
+      },
+    };
+
+    const emitLink = (type: string) => {
+      for (const fn of linkListeners.get(type) ?? []) {
+        fn();
+      }
+    };
+
+    const rootStub = {
+      querySelectorAll: () => [linkEl],
+    } as unknown as ParentNode;
+
+    const kills: Array<ReturnType<typeof vi.fn>> = [];
+    const gsapToSpy = vi.spyOn(gsap, 'to').mockImplementation((() => {
+      const kill = vi.fn();
+      kills.push(kill);
+      return { kill } as unknown as gsap.core.Tween;
+    }) as typeof gsap.to);
+
+    vi.stubGlobal('document', rootStub);
+    vi.stubGlobal('window', {
+      matchMedia: () => ({
+        get matches() {
+          return reducedMotionMatches;
+        },
+        addEventListener: (_type: string, fn: (event: MediaQueryListEvent) => void) => {
+          mqlState.listener = fn;
+        },
+        removeEventListener: (_type: string, fn: (event: MediaQueryListEvent) => void) => {
+          if (mqlState.listener === fn) mqlState.listener = null;
+        },
+      }),
+      addEventListener: (type: string, fn: () => void) => {
+        const list = windowListeners.get(type) ?? [];
+        list.push(fn);
+        windowListeners.set(type, list);
+      },
+      removeEventListener: (type: string, fn: () => void) => {
+        const list = windowListeners.get(type) ?? [];
+        windowListeners.set(
+          type,
+          list.filter((item) => item !== fn),
+        );
+      },
+    });
+
+    try {
+      const cleanup = initNavScramble(rootStub);
+      expect(linkEl.dataset.navScrambleBound).toBe('true');
+
+      // Hover starts scramble; subsequent focus while hovered does not double-trigger
+      emitLink('mouseenter');
+      expect(gsapToSpy).toHaveBeenCalledTimes(1);
+      expect(textEl.textContent).not.toBe('WORK');
+      emitLink('focus');
+      expect(gsapToSpy).toHaveBeenCalledTimes(1);
+
+      // Pointer leave cancels scramble and restores original label without touching inline underline
+      emitLink('mouseleave');
+      expect(kills[0]).toHaveBeenCalledTimes(1);
+      expect(textEl.textContent).toBe('WORK');
+
+      // Keyboard focus triggers scramble; enabling reduced motion cancels it cleanly
+      emitLink('focus');
+      expect(gsapToSpy).toHaveBeenCalledTimes(2);
+      expect(textEl.textContent).not.toBe('WORK');
+
+      reducedMotionMatches = true;
+      mqlState.listener?.({ matches: true } as MediaQueryListEvent);
+      expect(kills[1]).toHaveBeenCalledTimes(1);
+      expect(textEl.textContent).toBe('WORK');
+
+      // Further hover under reduced motion does not start a new tween
+      emitLink('mouseenter');
+      expect(gsapToSpy).toHaveBeenCalledTimes(2);
+      expect(textEl.textContent).toBe('WORK');
+
+      cleanup();
+      expect(linkEl.dataset.navScrambleBound).toBeUndefined();
+      expect(mqlState.listener).toBeNull();
     } finally {
       gsapToSpy.mockRestore();
       vi.unstubAllGlobals();
