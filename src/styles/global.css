@@ -70,6 +70,11 @@
   --cta-pill-fill: #000000;
   --cta-pill-ink-idle: #000000;
   --cta-pill-ink-active: #ffffff;
+  --preloader-bg: #fafafa;
+  --preloader-ink: #0a0a0a;
+  --preloader-track: #e5e5e5;
+  --preloader-bar: #0a0a0a;
+  --preloader-curtain: #0a0a0a;
   --navbar-height: 64px;
 
   --font-display: "Playfair Display", Georgia, serif;
@@ -163,6 +168,11 @@
   --cta-pill-fill: #ffffff;
   --cta-pill-ink-idle: #ffffff;
   --cta-pill-ink-active: #000000;
+  --preloader-bg: #000000;
+  --preloader-ink: #ffffff;
+  --preloader-track: #000000;
+  --preloader-bar: #ffffff;
+  --preloader-curtain: #ffffff;
 
   color-scheme: dark;
 }
@@ -1201,8 +1211,12 @@
 
 html.preloader-active {
   overscroll-behavior: none;
+  color-scheme: light;
+  scrollbar-color: var(--preloader-bg) var(--preloader-bg);
+}
+
+html[data-theme="dark"].preloader-active {
   color-scheme: dark;
-  scrollbar-color: #000000 #000000;
 }
 
 html.preloader-active body {
@@ -1217,6 +1231,8 @@ html.preloader-active body {
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
+  background-color: var(--preloader-bg);
+  color: var(--preloader-ink);
 }
 
 html.preloader-active .preloader-overlay {

@@ -1,6 +1,8 @@
 ---
 /**
- * Every-load monochrome #000000 multilingual preloader and #FFFFFF vertical exit curtain.
+ * Theme-aware monochrome multilingual preloader and vertical exit curtain.
+ * Light Mode: #FAFAFA backdrop, #0A0A0A typography/bar over #E5E5E5 track, #0A0A0A upward curtain.
+ * Dark Mode: #000000 backdrop, #FFFFFF typography/bar, #FFFFFF upward curtain.
  * Active on initial paint whenever html.preloader-active is applied synchronously in <head>,
  * and bypassed immediately when prefers-reduced-motion: reduce is active.
  */
@@ -10,15 +12,18 @@
   id="preloader-overlay"
   data-preloader-overlay
   aria-hidden="true"
-  class="preloader-overlay fixed inset-0 z-[100] flex-col justify-between bg-[#000000] text-[#FFFFFF] select-none"
+  class="preloader-overlay fixed inset-0 z-[100] flex-col justify-between bg-[var(--preloader-bg)] text-[var(--preloader-ink)] select-none"
 >
-  <div data-preloader-backdrop class="relative flex h-full w-full flex-col justify-between bg-[#000000]">
+  <div
+    data-preloader-backdrop
+    class="relative flex h-full w-full flex-col justify-between bg-[var(--preloader-bg)]"
+  >
     <div class="h-12" aria-hidden="true"></div>
 
     <div class="flex flex-1 items-center justify-center px-4">
       <p
         data-preloader-label
-        class="m-0 whitespace-nowrap text-center font-display text-[clamp(2rem,6vw,4.5rem)] leading-none font-semibold tracking-[0.04em] uppercase text-[#FFFFFF]"
+        class="m-0 whitespace-nowrap text-center font-display text-[clamp(2rem,6vw,4.5rem)] leading-none font-semibold tracking-[0.04em] uppercase text-[var(--preloader-ink)]"
       >
         LOADING
       </p>
@@ -27,23 +32,28 @@
     <div class="relative flex items-end justify-end px-4 pb-6 sm:px-6 lg:px-10 lg:pb-8">
       <span
         data-preloader-counter
-        class="font-mono-tech text-xs font-medium tracking-[0.12em] uppercase tabular-nums text-[#FFFFFF] sm:text-sm"
+        class="font-mono-tech text-xs font-medium tracking-[0.12em] uppercase tabular-nums text-[var(--preloader-ink)] sm:text-sm"
       >
         0%
       </span>
     </div>
 
     <div
-      data-preloader-bar
-      style="transform: scaleX(0);"
-      class="absolute inset-x-0 bottom-0 h-[3px] w-full origin-left bg-[#FFFFFF]"
-    ></div>
+      data-preloader-track
+      class="absolute inset-x-0 bottom-0 h-[3px] w-full overflow-hidden bg-[var(--preloader-track)]"
+    >
+      <div
+        data-preloader-bar
+        style="transform: scaleX(0);"
+        class="h-full w-full origin-left bg-[var(--preloader-bar)]"
+      ></div>
+    </div>
   </div>
 
   <div
     data-preloader-curtain
     style="transform: translateY(100%);"
-    class="pointer-events-none fixed inset-0 z-[101] bg-[#FFFFFF]"
+    class="pointer-events-none fixed inset-0 z-[101] bg-[var(--preloader-curtain)]"
   ></div>
 </div>
 
@@ -62,6 +72,34 @@
   }
 
   const LABELS = ['LOADING', 'MEMUAT', '로딩 중'] as const;
+
+  function resolvePreloaderTheme(): 'light' | 'dark' {
+    const root = document.documentElement;
+    const attrTheme = root.getAttribute('data-theme');
+    if (attrTheme === 'dark' || attrTheme === 'light') {
+      return attrTheme;
+    }
+    if (root.classList.contains('light')) {
+      return 'light';
+    }
+    if (root.classList.contains('dark')) {
+      return 'dark';
+    }
+    try {
+      return localStorage.getItem('theme') === 'dark' ? 'dark' : 'light';
+    } catch (_e) {
+      return 'light';
+    }
+  }
+
+  function syncPreloaderTheme(overlay: HTMLElement) {
+    const theme = resolvePreloaderTheme();
+    const root = document.documentElement;
+    root.setAttribute('data-theme', theme);
+    root.classList.toggle('dark', theme === 'dark');
+    root.classList.toggle('light', theme === 'light');
+    overlay.setAttribute('data-preloader-theme', theme);
+  }
 
   function unlockScroll() {
     document.documentElement.classList.remove('preloader-active');
@@ -101,6 +139,8 @@
       window.dispatchEvent(new CustomEvent('azis:preloader-complete'));
       return;
     }
+
+    syncPreloaderTheme(overlay);
 
     const active = document.documentElement.classList.contains('preloader-active');
     if (!active || prefersReducedMotion()) {

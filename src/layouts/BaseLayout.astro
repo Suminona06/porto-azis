@@ -54,16 +54,23 @@ const copy = getUiCopy(locale);
 
     <script is:inline>
       (function () {
+        var root = document.documentElement;
+        var theme = 'light';
         try {
-          const saved = localStorage.getItem('theme');
+          var saved = localStorage.getItem('theme');
           if (saved === 'dark') {
-            document.documentElement.setAttribute('data-theme', 'dark');
-          } else {
-            document.documentElement.removeAttribute('data-theme');
+            theme = 'dark';
+          } else if (saved === 'light') {
+            theme = 'light';
+          } else if (root.getAttribute('data-theme') === 'dark' || root.classList.contains('dark')) {
+            theme = 'dark';
           }
         } catch (_e) {
-          document.documentElement.removeAttribute('data-theme');
+          theme = 'light';
         }
+        root.setAttribute('data-theme', theme);
+        root.classList.toggle('dark', theme === 'dark');
+        root.classList.toggle('light', theme === 'light');
       })();
     </script>
     {
@@ -143,13 +150,12 @@ const copy = getUiCopy(locale);
         }
 
         function applyTheme(next) {
-          if (next === 'dark') {
-            document.documentElement.setAttribute('data-theme', 'dark');
-          } else {
-            document.documentElement.removeAttribute('data-theme');
-          }
+          const resolved = next === 'dark' ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', resolved);
+          document.documentElement.classList.toggle('dark', resolved === 'dark');
+          document.documentElement.classList.toggle('light', resolved === 'light');
           try {
-            localStorage.setItem('theme', next);
+            localStorage.setItem('theme', resolved);
           } catch (_e) {}
           syncThemeButtons();
         }
