@@ -20,5 +20,5 @@
 
 ## 4. End-to-End Parity & Reduced-Motion Verification
 
-- [ ] 4.1 Run the full test suite (`npm test`) and production build (`npm run build`) and verify zero errors or regressions across all pages and unit tests.
-- [ ] 4.2 Perform visual and interactive verification at mobile (`375px`) and desktop (`1440px`) viewports across `/`, `/work`, and `/blog` in both Light Mode and Dark Mode (including hard browser reloads and `prefers-reduced-motion: reduce`), confirming zero navbar clipping, 1:1 mobile card parity, unified monumental Serif headline scale without subtitle collision, seamless `#050505` / `#000000` desktop `/work` rows, and flash-free Light/Dark preloader curtain transitions.
+- [x] 4.1 Run the full test suite (`npm test`) and production build (`npm run build`) and verify zero errors or regressions across all pages and unit tests.
+- [x] 4.2 Perform visual and interactive verification at mobile (`375px`) and desktop (`1440px`) viewports across `/`, `/work`, and `/blog` in both Light Mode and Dark Mode (including hard browser reloads and `prefers-reduced-motion: reduce`), confirming zero navbar clipping, 1:1 mobile card parity, unified monumental Serif headline scale without subtitle collision, seamless `#050505` / `#000000` desktop `/work` rows, and flash-free Light/Dark preloader curtain transitions.
