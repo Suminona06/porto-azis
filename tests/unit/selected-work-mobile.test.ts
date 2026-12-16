@@ -204,7 +204,7 @@ describe('Shared monumental editorial Serif scale (/work & /blog) and seamless d
     expect(globalCss).toContain('.editorial-hero-meta {');
     expect(globalCss).toContain('color: var(--editorial-hero-meta);');
 
-    expect(darkTokens['--editorial-hero-index']).toBe('#737373');
+    expect(darkTokens['--editorial-hero-index']).toBe('#d4d4d8');
     expect(darkTokens['--editorial-hero-meta']).toBe('#595959');
     expect(lightTokens['--editorial-hero-index']).toBe('#52525b');
     expect(lightTokens['--editorial-hero-meta']).toBe('#52525b');
@@ -234,9 +234,9 @@ describe('Shared monumental editorial Serif scale (/work & /blog) and seamless d
   it('refines desktop /work project rows with seamless #050505 surface, #1a1a1a dividers, and preserved hover inversion', () => {
     expect(darkTokens['--work-page-row-bg']).toBe('#050505');
     expect(darkTokens['--work-page-divider']).toBe('#1a1a1a');
-    expect(darkTokens['--work-page-index']).toBe('#595959');
-    expect(darkTokens['--work-page-title']).toBe('#f5f5f5');
-    expect(darkTokens['--work-page-stack']).toBe('#737373');
+    expect(darkTokens['--work-page-index']).toBe('#e5e5e5');
+    expect(darkTokens['--work-page-title']).toBe('#ffffff');
+    expect(darkTokens['--work-page-stack']).toBe('#f0f0f0');
     expect(darkTokens['--work-page-row-hover-bg']).toBe('#ffffff');
     expect(darkTokens['--work-page-row-hover-ink']).toBe('#000000');
 
@@ -264,7 +264,7 @@ describe('Shared monumental editorial Serif scale (/work & /blog) and seamless d
 
     expect(workBranch).toContain('md:divide-y md:divide-[var(--work-page-divider)] md:bg-[var(--work-page-row-bg)]');
     expect(workBranch).toContain('work-page-row-index');
-    expect(workBranch).toContain('md:text-xl md:leading-none md:text-[var(--work-page-title-blend)] lg:text-[24px]');
+    expect(workBranch).toContain('md:text-2xl md:leading-[1.15] md:font-semibold md:tracking-[-0.025em] md:text-[var(--work-page-title-blend)] lg:text-[26px] xl:text-[28px]');
     expect(workBranch).toContain('work-page-row-stack');
     expect(workBranch).toContain('data-work-layer');
     expect(workBranch).toContain('data-symbol-scramble={titleUpper}');
