@@ -8,10 +8,12 @@ const selectedWorkPath = path.resolve(
   'src/components/portfolio/SelectedWorkList.astro',
 );
 const workPagePath = path.resolve(process.cwd(), 'src/pages/work.astro');
+const blogPagePath = path.resolve(process.cwd(), 'src/pages/blog/index.astro');
 
 const globalCss = fs.readFileSync(cssPath, 'utf8');
 const selectedWorkSource = fs.readFileSync(selectedWorkPath, 'utf8');
 const workPageSource = fs.readFileSync(workPagePath, 'utf8');
+const blogPageSource = fs.readFileSync(blogPagePath, 'utf8');
 
 function extractTokenBlock(css: string, selector: string): Record<string, string> {
   const pattern = new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`);
@@ -182,6 +184,90 @@ describe('Homepage Selected Work mobile 3-tier parity and monochrome tokens', ()
 
     // Desktop curtain stays hidden on mobile
     expect(workBranch).toContain('work-layer pointer-events-none absolute inset-0 z-10 hidden items-center md:flex');
+    expect(workBranch).toContain('md:mix-blend-difference');
+  });
+});
+
+describe('Shared monumental editorial Serif scale (/work & /blog) and seamless desktop /work surface', () => {
+  const lightTokens = extractTokenBlock(globalCss, ':root');
+  const darkTokens = extractTokenBlock(globalCss, '[data-theme="dark"]');
+
+  it('defines shared .editorial-display-hero, .editorial-hero-index, and .editorial-hero-meta styles and tokens', () => {
+    expect(globalCss).toContain('.editorial-display-hero {');
+    expect(globalCss).toContain('font-family: var(--font-display);');
+    expect(globalCss).toContain('font-size: clamp(2.85rem, 8.4vw, 8rem);');
+    expect(globalCss).toContain('line-height: 0.94;');
+    expect(globalCss).toContain('letter-spacing: -0.02em;');
+    expect(globalCss).toContain('.editorial-display-hero--wide {');
+    expect(globalCss).toContain('.editorial-hero-index {');
+    expect(globalCss).toContain('color: var(--editorial-hero-index);');
+    expect(globalCss).toContain('.editorial-hero-meta {');
+    expect(globalCss).toContain('color: var(--editorial-hero-meta);');
+
+    expect(darkTokens['--editorial-hero-index']).toBe('#737373');
+    expect(darkTokens['--editorial-hero-meta']).toBe('#595959');
+    expect(lightTokens['--editorial-hero-index']).toBe('#52525b');
+    expect(lightTokens['--editorial-hero-meta']).toBe('#52525b');
+
+    expect(
+      contrastRatio(lightTokens['--editorial-hero-index'], lightTokens['--bg-primary']),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(lightTokens['--editorial-hero-meta'], lightTokens['--bg-primary']),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('applies shared monumental display, micro-index, and metadata classes uniformly across /work and /blog', () => {
+    expect(workPageSource).toContain('class="editorial-hero-index"');
+    expect(workPageSource).toContain('class="editorial-display-hero m-0 text-[var(--text-primary)]"');
+    expect(workPageSource).toContain('class="editorial-hero-meta"');
+    expect(workPageSource).not.toContain('lg:text-[96px]">\n        <CipherText');
+
+    expect(blogPageSource).toContain('class="editorial-hero-index"');
+    expect(blogPageSource).toContain('editorial-display-hero editorial-display-hero--wide');
+    expect(blogPageSource).toContain('editorial-hero-meta');
+    expect(blogPageSource).not.toContain('lg:text-[88px]');
+    expect(blogPageSource).not.toContain('lg:col-span-8');
+    expect(blogPageSource).toContain('lg:ml-auto lg:text-right');
+  });
+
+  it('refines desktop /work project rows with seamless #050505 surface, #1a1a1a dividers, and preserved hover inversion', () => {
+    expect(darkTokens['--work-page-row-bg']).toBe('#050505');
+    expect(darkTokens['--work-page-divider']).toBe('#1a1a1a');
+    expect(darkTokens['--work-page-index']).toBe('#595959');
+    expect(darkTokens['--work-page-title']).toBe('#f5f5f5');
+    expect(darkTokens['--work-page-stack']).toBe('#737373');
+    expect(darkTokens['--work-page-row-hover-bg']).toBe('#ffffff');
+    expect(darkTokens['--work-page-row-hover-ink']).toBe('#000000');
+
+    expect(lightTokens['--work-page-row-bg']).toBe('#fafafa');
+    expect(lightTokens['--work-page-divider']).toBe('rgba(0, 0, 0, 0.12)');
+    expect(lightTokens['--work-page-index']).toBe('#52525b');
+    expect(lightTokens['--work-page-title']).toBe('#0a0a0a');
+    expect(lightTokens['--work-page-stack']).toBe('#52525b');
+    expect(lightTokens['--work-page-row-hover-bg']).toBe('#000000');
+    expect(lightTokens['--work-page-row-hover-ink']).toBe('#ffffff');
+
+    expect(
+      contrastRatio(lightTokens['--work-page-index'], lightTokens['--work-page-row-bg']),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(lightTokens['--work-page-title'], lightTokens['--work-page-row-bg']),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(lightTokens['--work-page-stack'], lightTokens['--work-page-row-bg']),
+    ).toBeGreaterThanOrEqual(4.5);
+
+    const workStart = selectedWorkSource.indexOf('isWorkPage ? (');
+    const workEnd = selectedWorkSource.indexOf('\n  ) : (\n    <section');
+    const workBranch = selectedWorkSource.slice(workStart, workEnd);
+
+    expect(workBranch).toContain('md:divide-y md:divide-[var(--work-page-divider)] md:bg-[var(--work-page-row-bg)]');
+    expect(workBranch).toContain('work-page-row-index');
+    expect(workBranch).toContain('md:text-xl md:leading-none md:text-[var(--work-page-title-blend)] lg:text-[24px]');
+    expect(workBranch).toContain('work-page-row-stack');
+    expect(workBranch).toContain('data-work-layer');
+    expect(workBranch).toContain('data-symbol-scramble={titleUpper}');
     expect(workBranch).toContain('md:mix-blend-difference');
   });
 });

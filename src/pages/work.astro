@@ -42,11 +42,11 @@ const worksCtaLabel = copy.worksCtaButton.replace(/\s*→\s*$/, '');
     class="border-b border-[var(--work-page-divider)] bg-[var(--bg-primary)] pt-28 pb-14 sm:pt-36 sm:pb-16 lg:pt-44 lg:pb-20"
   >
     <div class="mx-auto max-w-7xl px-5 sm:px-8">
-      <span class="mb-4 block font-mono-tech text-[11px] tracking-[0.08em] uppercase text-[var(--work-page-meta)]">
+      <span class="editorial-hero-index">
         {copy.worksIndexLabel}
       </span>
 
-      <h1 class="m-0 font-display text-5xl leading-[0.95] font-normal tracking-[-0.02em] uppercase text-[var(--text-primary)] sm:text-7xl lg:text-[96px]">
+      <h1 class="editorial-display-hero m-0 text-[var(--text-primary)]">
         <CipherText
           text={copy.worksPageLine1}
           as="span"
@@ -67,7 +67,7 @@ const worksCtaLabel = copy.worksCtaButton.replace(/\s*→\s*$/, '');
         />
       </h1>
 
-      <div class="mt-6 flex flex-wrap items-center gap-6 font-mono-tech text-[10px] tracking-[0.08em] uppercase text-[var(--work-page-meta)] sm:mt-8 sm:gap-8 sm:text-[11px]">
+      <div class="editorial-hero-meta">
         <span class="tabular-nums">
           {projects.length} {copy.worksCountLabel}
         </span>
