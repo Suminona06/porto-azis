@@ -109,12 +109,12 @@
   --work-row-hover: rgba(255, 255, 255, 0.06);
   --work-index-color: #a3a3a3;
   --work-stack-color: #a3a3a3;
-  --work-mobile-card-bg: #0a0a0a;
+  --work-mobile-card-bg: #080808;
   --work-mobile-divider: #1f1f1f;
   --work-mobile-active-bg: #141416;
   --work-mobile-index: #8a8a8a;
   --work-mobile-stack: #a3a3a3;
-  --work-placeholder-bg: #141414;
+  --work-placeholder-bg: #121212;
   --work-placeholder-border: #222222;
   --work-placeholder-ink: #a3a3a3;
   --work-placeholder-grid: rgba(255, 255, 255, 0.045);
