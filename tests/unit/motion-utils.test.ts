@@ -50,10 +50,16 @@ import {
   getBlockMaskPhaseDurations,
 } from '../../src/lib/motion/primitives';
 import {
+  CERTIFICATE_DRAG_SUPPRESS_PX,
+  CERTIFICATE_STEP_DURATION_SEC,
+  CERTIFICATE_TRACK_SMOOTH_SEC,
   TECH_ACCORDION_DURATION_SEC,
   TECH_ACCORDION_ICON_DURATION_SEC,
   TECH_ACCORDION_STAGGER_SEC,
   computeActivityScrollTarget,
+  computeCertificateActiveIndex,
+  computeCertificateStepTarget,
+  computeCertificateTrackProgress,
   computeJourneyWordOpacity,
 } from '../../src/lib/motion/about-motion';
 import {
@@ -529,6 +535,43 @@ describe('shared motion primitives timing', () => {
     expect(computeActivityScrollTarget(2400, 1176, 160)).toBe(3416);
     // Clamps cleanly at 0 if sticky offset exceeds deck top
     expect(computeActivityScrollTarget(40, 0, 64)).toBe(0);
+  });
+
+  it('computes continuous certificate trackbar scaleX progress and clamps boundaries', () => {
+    expect(CERTIFICATE_DRAG_SUPPRESS_PX).toBe(6);
+    expect(CERTIFICATE_STEP_DURATION_SEC).toBe(0.72);
+    expect(CERTIFICATE_TRACK_SMOOTH_SEC).toBe(0.28);
+
+    expect(computeCertificateTrackProgress(0, 1000, 0)).toBe(0);
+    expect(computeCertificateTrackProgress(0, 0, 1)).toBe(1);
+    expect(computeCertificateTrackProgress(0, 0, 8)).toBe(1);
+    expect(computeCertificateTrackProgress(0, 1000, 8)).toBe(0.125);
+    expect(computeCertificateTrackProgress(500, 1000, 8)).toBe(0.5625);
+    expect(computeCertificateTrackProgress(1000, 1000, 8)).toBe(1);
+    expect(computeCertificateTrackProgress(-120, 1000, 8)).toBe(0.125);
+    expect(computeCertificateTrackProgress(1400, 1000, 8)).toBe(1);
+  });
+
+  it('resolves active certificate index across start, middle, and max-scroll edges', () => {
+    const offsets = [0, 440, 880, 1320, 1760, 2200, 2640, 3080];
+    const maxScroll = 2400;
+
+    expect(computeCertificateActiveIndex(0, [], 0)).toBe(0);
+    expect(computeCertificateActiveIndex(100, [0], 0)).toBe(0);
+    expect(computeCertificateActiveIndex(0, offsets, maxScroll)).toBe(0);
+    expect(computeCertificateActiveIndex(2, offsets, maxScroll)).toBe(0);
+    expect(computeCertificateActiveIndex(450, offsets, maxScroll)).toBe(1);
+    expect(computeCertificateActiveIndex(1300, offsets, maxScroll)).toBe(3);
+    expect(computeCertificateActiveIndex(2399, offsets, maxScroll)).toBe(7);
+    expect(computeCertificateActiveIndex(2400, offsets, maxScroll)).toBe(7);
+  });
+
+  it('computes clamped previous/next certificate step targets', () => {
+    expect(computeCertificateStepTarget(0, 440, 1, 2000)).toBe(440);
+    expect(computeCertificateStepTarget(1800, 440, 1, 2000)).toBe(2000);
+    expect(computeCertificateStepTarget(200, 440, -1, 2000)).toBe(0);
+    expect(computeCertificateStepTarget(900, 440, -1, 2000)).toBe(460);
+    expect(computeCertificateStepTarget(100, 440, 1, 0)).toBe(0);
   });
 
   it('defines Work Page 360ms dual row scramble timing, counter reveal duration, and zero-padded counts', () => {

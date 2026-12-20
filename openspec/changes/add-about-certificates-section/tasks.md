@@ -19,8 +19,8 @@
 
 ## 4. GSAP Slider Choreography, Fluid Trackbar & Reduced-Motion Support
 
-- [ ] 4.1 Implement pure helper functions (`computeCertificateTrackProgress`, `computeCertificateActiveIndex`, `computeCertificateStepTarget`) and wire GSAP slider orchestration inside `src/lib/motion/about-motion.ts`: `ScrollTrigger` (`once: true`) entrance reveal, GSAP proxy tween (`power3.out`) for Prev/Next/Arrow/trackbar-click smooth scrolling, desktop pointer drag with inertia and `> 6px` click-suppression threshold, `gsap.quickTo` continuous `scaleX` fluid bottom trackbar updates, Lightbox open/close GSAP animations with focus management and `Escape`/backdrop close, `ScrollTrigger.refresh()` for downstream `/00-5` triggers, and full `prefers-reduced-motion: reduce` bypass + runtime listener.
-- [ ] 4.2 Add unit tests for the pure certificate slider/trackbar math helpers in `tests/unit/motion-utils.test.ts` and verify `npm test` passes.
+- [x] 4.1 Implement pure helper functions (`computeCertificateTrackProgress`, `computeCertificateActiveIndex`, `computeCertificateStepTarget`) and wire GSAP slider orchestration inside `src/lib/motion/about-motion.ts`: `ScrollTrigger` (`once: true`) entrance reveal, GSAP proxy tween (`power3.out`) for Prev/Next/Arrow/trackbar-click smooth scrolling, desktop pointer drag with inertia and `> 6px` click-suppression threshold, `gsap.quickTo` continuous `scaleX` fluid bottom trackbar updates, Lightbox open/close GSAP animations with focus management and `Escape`/backdrop close, `ScrollTrigger.refresh()` for downstream `/00-5` triggers, and full `prefers-reduced-motion: reduce` bypass + runtime listener.
+- [x] 4.2 Add unit tests for the pure certificate slider/trackbar math helpers in `tests/unit/motion-utils.test.ts` and verify `npm test` passes.
 
 ## 5. End-to-End Verification & Quality Audit
 
