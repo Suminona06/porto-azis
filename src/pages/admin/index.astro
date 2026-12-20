@@ -41,7 +41,11 @@ const [postsRes, projectsRes, profileRes, aboutRes] = await Promise.all([
   <AdminShell userEmail={user.email || 'Owner'} locale={locale}>
     <PostEditor initialPosts={postsRes.posts} />
     <ProjectManager initialProjects={projectsRes.data} />
-    <AboutManager profile={profileRes.data} about={aboutRes.data} />
+    <AboutManager
+      profile={profileRes.data}
+      about={aboutRes.data}
+      certificates={aboutRes.data.certificates}
+    />
   </AdminShell>
 </BaseLayout>
 

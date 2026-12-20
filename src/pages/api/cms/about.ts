@@ -21,11 +21,12 @@ export const GET: APIRoute = async ({ request, cookies }) => {
   const auth = await requireCmsAuth(request, cookies);
   if (!auth.ok) return auth.response;
 
-  const [profileRes, aboutRes, skillsRes, activitiesRes] = await Promise.all([
+  const [profileRes, aboutRes, skillsRes, activitiesRes, certificatesRes] = await Promise.all([
     auth.supabase.from('site_profile').select('*').eq('id', 1).maybeSingle(),
     auth.supabase.from('about_sections').select('*').eq('id', 1).maybeSingle(),
     auth.supabase.from('skill_groups').select('*').order('sort_order', { ascending: true }),
     auth.supabase.from('activities').select('*').order('sort_order', { ascending: true }),
+    auth.supabase.from('certificates').select('*').order('sort_order', { ascending: true }),
   ]);
 
   return jsonResponse({
@@ -33,6 +34,7 @@ export const GET: APIRoute = async ({ request, cookies }) => {
     about: aboutRes.data,
     skillGroups: skillsRes.data ?? [],
     activities: activitiesRes.data ?? [],
+    certificates: certificatesRes.data ?? [],
   });
 };
 
@@ -181,6 +183,41 @@ export const PUT: APIRoute = async ({ request, cookies }) => {
     return jsonResponse({ activity: data });
   }
 
+  if (body.action === 'upsert_certificate') {
+    const title_en = String(body.title_en || '').trim();
+    const image_url = String(body.image_url || '').trim();
+    const credential_url = String(body.credential_url || '').trim();
+    if (!title_en) return jsonResponse({ error: 'Certificate title is required.' }, 400);
+    if (image_url && !isSafeMediaUrl(image_url)) {
+      return jsonResponse({ error: 'Invalid certificate image URL.' }, 400);
+    }
+    if (credential_url && !isSafeExternalUrl(credential_url)) {
+      return jsonResponse({ error: 'Credential URL must use https, http, or mailto:.' }, 400);
+    }
+    const id = typeof body.id === 'string' && body.id.trim() ? body.id.trim() : undefined;
+    const payload = {
+      ...(id ? { id } : {}),
+      title_en,
+      title_id: String(body.title_id || '').trim(),
+      issuer: String(body.issuer || '').trim(),
+      category: String(body.category || 'Certification').trim(),
+      issued_year: String(body.issued_year || '').trim(),
+      credential_id: String(body.credential_id || '').trim(),
+      credential_url,
+      image_url,
+      sort_order: Number(body.sort_order) || 0,
+    };
+
+    const { data, error } = await auth.supabase
+      .from('certificates')
+      .upsert(payload)
+      .select('*')
+      .single();
+
+    if (error) return jsonResponse({ error: error.message }, 400);
+    return jsonResponse({ certificate: data });
+  }
+
   return jsonResponse({ error: 'Unsupported CMS action.' }, 400);
 };
 
@@ -191,11 +228,19 @@ export const DELETE: APIRoute = async ({ request, cookies }) => {
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const id = typeof body.id === 'string' ? body.id.trim() : '';
   const entity = body.entity;
-  if (!id || (entity !== 'skill_group' && entity !== 'activity')) {
+  const tableByEntity: Record<string, string> = {
+    skill_group: 'skill_groups',
+    activity: 'activities',
+    certificate: 'certificates',
+  };
+  const table =
+    typeof entity === 'string' && Object.hasOwn(tableByEntity, entity)
+      ? tableByEntity[entity]
+      : undefined;
+  if (!id || !table) {
     return jsonResponse({ error: 'Entity type and id are required.' }, 400);
   }
 
-  const table = entity === 'skill_group' ? 'skill_groups' : 'activities';
   const { error } = await auth.supabase.from(table).delete().eq('id', id);
   if (error) return jsonResponse({ error: error.message }, 400);
   return jsonResponse({ ok: true });

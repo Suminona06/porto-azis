@@ -11,6 +11,7 @@ import type {
   ActivityItem,
   BlogPost,
   BlogPostSummary,
+  CertificateItem,
   FavoriteTechItem,
   ProjectItem,
   SiteProfile,
@@ -181,10 +182,11 @@ export async function fetchAboutData(
     return { data: PLACEHOLDER_ABOUT, isPlaceholder: true };
   }
   try {
-    const [sectionRes, skillsRes, activitiesRes] = await Promise.all([
+    const [sectionRes, skillsRes, activitiesRes, certificatesRes] = await Promise.all([
       client.from('about_sections').select('*').eq('id', 1).maybeSingle(),
       client.from('skill_groups').select('*').order('sort_order', { ascending: true }),
       client.from('activities').select('*').order('sort_order', { ascending: true }),
+      client.from('certificates').select('*').order('sort_order', { ascending: true }),
     ]);
 
     if (sectionRes.error || !sectionRes.data) {
@@ -217,8 +219,27 @@ export async function fetchAboutData(
           }))
         : PLACEHOLDER_ABOUT.activities;
 
+    const certificates: CertificateItem[] =
+      !certificatesRes.error && Array.isArray(certificatesRes.data) && certificatesRes.data.length > 0
+        ? (certificatesRes.data as CertificateItem[]).map((item) => ({
+            ...item,
+            title_en: item.title_en ?? '',
+            title_id: item.title_id ?? '',
+            issuer: item.issuer ?? '',
+            category: item.category || 'Certification',
+            issued_year: item.issued_year ?? '',
+            credential_id: item.credential_id ?? '',
+            credential_url: sanitizeExternalUrlOrFallback(item.credential_url, ''),
+            image_url: sanitizeMediaUrlOrFallback(
+              item.image_url,
+              '/placeholders/certificate-placeholder.svg',
+            ),
+            sort_order: Number(item.sort_order) || 0,
+          }))
+        : PLACEHOLDER_ABOUT.certificates;
+
     return {
-      data: { sections, skillGroups, activities },
+      data: { sections, skillGroups, activities, certificates },
       isPlaceholder: false,
     };
   } catch {

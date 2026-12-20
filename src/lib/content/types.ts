@@ -96,9 +96,23 @@ export interface ActivityItem {
   sort_order: number;
 }
 
+export interface CertificateItem {
+  id: string;
+  title_en: string;
+  title_id: string;
+  issuer: string;
+  category: string;
+  issued_year: string;
+  credential_id: string;
+  credential_url: string;
+  image_url: string;
+  sort_order: number;
+}
+
 export interface AboutBundle {
   sections: AboutSections;
   skillGroups: SkillGroup[];
   activities: ActivityItem[];
+  certificates: CertificateItem[];
 }
 

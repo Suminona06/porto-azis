@@ -24,6 +24,17 @@ export interface UiCopy {
   aboutActivitiesHeading: string;
   aboutActivitiesKeywords: string;
   aboutActivitiesSpan: string;
+  aboutCertificatesHeading: string;
+  aboutCertificatesKeywords: string;
+  aboutCertificatesPrevLabel: string;
+  aboutCertificatesNextLabel: string;
+  aboutCertificatesPreviewLabel: string;
+  aboutCertificatesVerifyLabel: string;
+  aboutCertificatesCloseLabel: string;
+  aboutCertificatesRailLabel: string;
+  aboutCertificatesTrackLabel: string;
+  aboutCertificatesCounterLabel: string;
+  aboutCertificatesCredentialIdLabel: string;
   aboutPersonalInterestHeading: string;
   aboutPersonalInterestLine1: string;
   aboutPersonalInterestLine2: string;
@@ -105,6 +116,17 @@ const EN_COPY: UiCopy = {
   aboutActivitiesHeading: 'ACTIVITIES & MILESTONES',
   aboutActivitiesKeywords: 'INFRASTRUCTURE • DEVOPS • OBSERVABILITY',
   aboutActivitiesSpan: "(ACTIVITIES / '24–'26)",
+  aboutCertificatesHeading: 'CERTIFICATES & CREDENTIALS',
+  aboutCertificatesKeywords: 'CLOUD • LINUX • DEVOPS • INFRASTRUCTURE',
+  aboutCertificatesPrevLabel: 'Previous certificate',
+  aboutCertificatesNextLabel: 'Next certificate',
+  aboutCertificatesPreviewLabel: 'PREVIEW',
+  aboutCertificatesVerifyLabel: 'VERIFY',
+  aboutCertificatesCloseLabel: 'Close certificate preview',
+  aboutCertificatesRailLabel: 'Certificates and credentials carousel',
+  aboutCertificatesTrackLabel: 'Certificate slider progress',
+  aboutCertificatesCounterLabel: 'Active certificate',
+  aboutCertificatesCredentialIdLabel: 'ID',
   aboutPersonalInterestHeading: 'PERSONAL INTEREST',
   aboutPersonalInterestLine1: 'PERSONAL',
   aboutPersonalInterestLine2: 'INTEREST',
@@ -187,6 +209,17 @@ const ID_COPY: UiCopy = {
   aboutActivitiesHeading: 'AKTIVITAS & PENCAPAIAN',
   aboutActivitiesKeywords: 'INFRASTRUKTUR • DEVOPS • OBSERVABILITAS',
   aboutActivitiesSpan: "(AKTIVITAS / '24–'26)",
+  aboutCertificatesHeading: 'SERTIFIKAT & KREDENSIAL',
+  aboutCertificatesKeywords: 'CLOUD • LINUX • DEVOPS • INFRASTRUKTUR',
+  aboutCertificatesPrevLabel: 'Sertifikat sebelumnya',
+  aboutCertificatesNextLabel: 'Sertifikat berikutnya',
+  aboutCertificatesPreviewLabel: 'PRATINJAU',
+  aboutCertificatesVerifyLabel: 'VERIFIKASI',
+  aboutCertificatesCloseLabel: 'Tutup pratinjau sertifikat',
+  aboutCertificatesRailLabel: 'Slider sertifikat dan kredensial',
+  aboutCertificatesTrackLabel: 'Progres slider sertifikat',
+  aboutCertificatesCounterLabel: 'Sertifikat aktif',
+  aboutCertificatesCredentialIdLabel: 'ID',
   aboutPersonalInterestHeading: 'MINAT PRIBADI',
   aboutPersonalInterestLine1: 'MINAT',
   aboutPersonalInterestLine2: 'PRIBADI',

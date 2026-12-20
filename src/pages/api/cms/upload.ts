@@ -11,7 +11,7 @@ const MIME_EXT: Record<string, string> = {
   'image/avif': 'avif',
 };
 
-const ALLOWED_FOLDERS = new Set(['blog', 'projects', 'about']);
+const ALLOWED_FOLDERS = new Set(['blog', 'projects', 'about', 'certificates']);
 
 export const POST: APIRoute = async ({ request, cookies }) => {
   const auth = await requireCmsAuth(request, cookies);
