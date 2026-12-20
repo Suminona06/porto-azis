@@ -61,11 +61,9 @@ export function computeCertificateActiveIndex(
 ): number {
   const count = cardOffsets.length;
   if (count <= 1) return 0;
-  const clamped = Math.max(0, Number.isFinite(scrollLeft) ? scrollLeft : 0);
+  const raw = Math.max(0, Number.isFinite(scrollLeft) ? scrollLeft : 0);
+  const clamped = Number.isFinite(maxScroll) && maxScroll > 0 ? Math.min(maxScroll, raw) : raw;
   if (clamped <= 2) return 0;
-  if (Number.isFinite(maxScroll) && maxScroll > 0 && clamped >= maxScroll - 2) {
-    return count - 1;
-  }
 
   let closestIdx = 0;
   let smallestDist = Infinity;
@@ -722,9 +720,12 @@ export function initAboutMotion(): () => void {
 
     const applyTrackScale = (scaleX: number, immediate: boolean) => {
       if (!certificateTrackFillEl) return;
-      if (immediate || prefersReducedMotion() || !setTrackScaleX) {
-        gsap.killTweensOf(certificateTrackFillEl);
+      if (!setTrackScaleX) {
         gsap.set(certificateTrackFillEl, { scaleX });
+        return;
+      }
+      if (immediate || prefersReducedMotion()) {
+        setTrackScaleX(scaleX, scaleX);
       } else {
         setTrackScaleX(scaleX);
       }
@@ -880,12 +881,23 @@ export function initAboutMotion(): () => void {
     window.addEventListener('pointercancel', onPointerCancel);
     certificatesRailEl.addEventListener('click', onRailClickCapture, true);
 
-    const onTrackPointerDown = (event: PointerEvent) => {
+    let lastTrackPointerAt = 0;
+    const scrubTrackToClientX = (clientX: number) => {
       if (!certificateTrackEl) return;
       const rect = certificateTrackEl.getBoundingClientRect();
       if (rect.width <= 0) return;
-      const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+      const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
       scrollRailTo(ratio * getMaxScroll());
+    };
+
+    const onTrackPointerDown = (event: PointerEvent) => {
+      lastTrackPointerAt = performance.now();
+      scrubTrackToClientX(event.clientX);
+    };
+
+    const onTrackClick = (event: MouseEvent) => {
+      if (performance.now() - lastTrackPointerAt < 400) return;
+      scrubTrackToClientX(event.clientX);
     };
 
     const onTrackKeyDown = (event: KeyboardEvent) => {
@@ -905,6 +917,7 @@ export function initAboutMotion(): () => void {
     };
 
     certificateTrackEl?.addEventListener('pointerdown', onTrackPointerDown);
+    certificateTrackEl?.addEventListener('click', onTrackClick);
     certificateTrackEl?.addEventListener('keydown', onTrackKeyDown);
 
     const onSectionKeyDown = (event: KeyboardEvent) => {
@@ -1169,6 +1182,7 @@ export function initAboutMotion(): () => void {
       if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
       railScrollTween?.kill();
       railScrollTween = null;
+      setTrackScaleX?.tween.kill();
       lightboxTl?.kill();
       lightboxTl = null;
       restoreBodyScroll();
@@ -1181,6 +1195,7 @@ export function initAboutMotion(): () => void {
       window.removeEventListener('pointercancel', onPointerCancel);
       certificatesRailEl.removeEventListener('click', onRailClickCapture, true);
       certificateTrackEl?.removeEventListener('pointerdown', onTrackPointerDown);
+      certificateTrackEl?.removeEventListener('click', onTrackClick);
       certificateTrackEl?.removeEventListener('keydown', onTrackKeyDown);
       certificatesSectionEl.removeEventListener('keydown', onSectionKeyDown);
       window.removeEventListener('resize', onResizeCertificates);

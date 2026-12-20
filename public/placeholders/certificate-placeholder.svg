@@ -18,7 +18,7 @@
   <!-- Subtle top issuer bar skeleton -->
   <text x="80" y="96" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" letter-spacing="2.4" fill="#52525b">CERTIFICATE / CREDENTIAL</text>
   <line x1="80" y1="112" x2="720" y2="112" stroke="#18181b" stroke-opacity="0.16" stroke-width="1" />
-  <text x="720" y="96" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" letter-spacing="1.6" fill="#71717a">4 : 3</text>
+  <text x="720" y="96" text-anchor="end" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" letter-spacing="1.6" fill="#52525b">4 : 3</text>
 
   <!-- Central document skeleton & clear placeholder label -->
   <line x1="250" y1="208" x2="550" y2="208" stroke="#18181b" stroke-opacity="0.18" stroke-width="1" />
@@ -37,8 +37,8 @@
     <line x1="88" y1="486" x2="268" y2="486" />
     <line x1="308" y1="486" x2="468" y2="486" />
   </g>
-  <text x="88" y="508" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10" letter-spacing="1.6" fill="#71717a">ISSUER</text>
-  <text x="308" y="508" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10" letter-spacing="1.6" fill="#71717a">CREDENTIAL ID</text>
+  <text x="88" y="508" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10" letter-spacing="1.6" fill="#52525b">ISSUER</text>
+  <text x="308" y="508" font-family="ui-monospace, SFMono-Regular, monospace" font-size="10" letter-spacing="1.6" fill="#52525b">CREDENTIAL ID</text>
 
   <!-- Monochrome geometric seal emblem -->
   <g transform="translate(658 468)" fill="none" stroke="#18181b">

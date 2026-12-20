@@ -562,8 +562,9 @@ describe('shared motion primitives timing', () => {
     expect(computeCertificateActiveIndex(2, offsets, maxScroll)).toBe(0);
     expect(computeCertificateActiveIndex(450, offsets, maxScroll)).toBe(1);
     expect(computeCertificateActiveIndex(1300, offsets, maxScroll)).toBe(3);
-    expect(computeCertificateActiveIndex(2399, offsets, maxScroll)).toBe(7);
-    expect(computeCertificateActiveIndex(2400, offsets, maxScroll)).toBe(7);
+    expect(computeCertificateActiveIndex(2399, offsets, maxScroll)).toBe(5);
+    expect(computeCertificateActiveIndex(2400, offsets, maxScroll)).toBe(5);
+    expect(computeCertificateActiveIndex(2500, offsets, maxScroll)).toBe(5);
   });
 
   it('computes clamped previous/next certificate step targets', () => {
