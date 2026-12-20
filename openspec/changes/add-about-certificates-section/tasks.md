@@ -25,7 +25,7 @@
 ## 5. End-to-End Verification & Quality Audit
 
 - [x] 5.1 Run full static and build checks (`npm run check`, `npm test`, `npm run build`) and verify zero TypeScript, Astro, test, or build errors.
-- [ ] 5.2 Verify `/about` and `/admin` behavior across desktop (`1440px`) and mobile (`375px`), Light and Dark themes, `EN` and `ID` locales, keyboard navigation (`Tab`, `ArrowLeft`/`ArrowRight`, `Escape`), reduced motion, and run the post-implementation `antislop` (AFTER mode) audit before delivery.
+- [x] 5.2 Verify `/about` and `/admin` behavior across desktop (`1440px`) and mobile (`375px`), Light and Dark themes, `EN` and `ID` locales, keyboard navigation (`Tab`, `ArrowLeft`/`ArrowRight`, `Escape`), reduced motion, and run the post-implementation `antislop` (AFTER mode) audit before delivery.
 
 ## Workflow follow-up
 
