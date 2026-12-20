@@ -40,6 +40,11 @@
   --tech-row-muted: #52525b;
   --tech-item-muted: #52525b;
   --activities-sub-ink: #52525b;
+  --cert-meta-ink: #52525b;
+  --cert-control-border: rgba(0, 0, 0, 0.22);
+  --cert-track-bg: rgba(0, 0, 0, 0.14);
+  --cert-track-fill: #000000;
+  --cert-lightbox-backdrop: rgba(0, 0, 0, 0.72);
   --about-watermark-ink: #8f8f98;
   --about-cta-ink: #000000;
   --work-page-row-bg: #fafafa;
@@ -138,6 +143,11 @@
   --tech-row-muted: #a3a3a3;
   --tech-item-muted: #8a8a8a;
   --activities-sub-ink: #737373;
+  --cert-meta-ink: #a1a1aa;
+  --cert-control-border: rgba(255, 255, 255, 0.28);
+  --cert-track-bg: rgba(255, 255, 255, 0.18);
+  --cert-track-fill: #ffffff;
+  --cert-lightbox-backdrop: rgba(0, 0, 0, 0.86);
   --about-watermark-ink: #525252;
   --about-cta-ink: #ffffff;
   --work-page-row-bg: #050505;
@@ -1037,6 +1047,29 @@
   }
 }
 
+.certificates-rail {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  cursor: grab;
+}
+
+.certificates-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.certificates-rail.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.certificates-rail.is-dragging * {
+  user-select: none;
+}
+
+[data-certificates-lightbox][hidden] {
+  display: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1101,7 +1134,8 @@
 
   [data-tech-reveal],
   [data-tech-item],
-  [data-activities-reveal] {
+  [data-activities-reveal],
+  [data-certificates-reveal] {
     opacity: 1 !important;
     transform: none !important;
   }
@@ -1111,7 +1145,9 @@
   [data-accordion-symbol-vert],
   [data-activity-media],
   [data-interest-media],
-  [data-interest-media-zoom] {
+  [data-interest-media-zoom],
+  [data-certificate-image],
+  [data-certificates-track-fill] {
     transition: none !important;
   }
 
@@ -1120,7 +1156,9 @@
   [data-interest-section] .group:hover [data-interest-media],
   [data-interest-section] .group:focus-within [data-interest-media],
   [data-interest-section] .group:hover [data-interest-media-zoom],
-  [data-interest-section] .group:focus-within [data-interest-media-zoom] {
+  [data-interest-section] .group:focus-within [data-interest-media-zoom],
+  [data-certificate-card]:hover [data-certificate-image],
+  [data-certificate-card]:focus-within [data-certificate-image] {
     transform: none !important;
   }
 

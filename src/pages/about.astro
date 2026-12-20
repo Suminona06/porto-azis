@@ -5,6 +5,7 @@ import BlockMaskReveal from '../components/motion/BlockMaskReveal.astro';
 import ImageCurtainReveal from '../components/motion/ImageCurtainReveal.astro';
 import SkillsAccordion from '../components/portfolio/SkillsAccordion.astro';
 import ActivitiesList from '../components/portfolio/ActivitiesList.astro';
+import CertificatesSlider from '../components/portfolio/CertificatesSlider.astro';
 import {
   getUiCopy,
   normalizeSentenceCase,
@@ -29,7 +30,7 @@ const [profileRes, aboutRes] = await Promise.all([
 ]);
 
 const profile = profileRes.data;
-const { sections, skillGroups, activities } = aboutRes.data;
+const { sections, skillGroups, activities, certificates } = aboutRes.data;
 
 const rawHeadline = pickLocale(sections.headline_en, sections.headline_id, locale);
 const [heroLine1, heroLine2] = splitHeadlineLockup(
@@ -203,11 +204,13 @@ const aboutCtaLabel = copy.aboutCtaButton.replace(/\s*→\s*$/, '');
     </div>
   </section>
 
+  <CertificatesSlider certificates={certificates} locale={locale} />
+
   <section class="bg-[var(--bg-primary)] py-24 sm:py-32 lg:py-40" data-interest-section>
     <div class="mx-auto grid max-w-7xl grid-cols-1 items-start gap-y-8 px-6 sm:px-10 lg:grid-cols-12 lg:gap-x-12 lg:px-12">
       <div class="self-start lg:col-span-4">
         <span class="m-0 mb-3 block font-mono-tech text-[11px] tracking-[0.08em] uppercase text-[var(--about-meta-ink)]">
-          /00-4
+          /00-5
         </span>
         <h2 class="m-0 font-display text-3xl leading-[1.08] font-normal tracking-[-0.01em] uppercase text-[var(--text-primary)] sm:text-4xl lg:text-[42px]">
           <span class="block">{copy.aboutPersonalInterestLine1}</span>
@@ -296,7 +299,7 @@ const aboutCtaLabel = copy.aboutCtaButton.replace(/\s*→\s*$/, '');
 
       <div class="lg:col-span-6 xl:col-span-5">
         <span class="m-0 mb-3.5 block font-mono-tech text-[11px] tracking-[0.08em] uppercase text-[var(--about-meta-ink)]">
-          /00-5
+          /00-6
         </span>
 
         <h2 class="m-0 font-sans-ui text-xl leading-[1.24] font-medium tracking-[-0.01em] uppercase text-[var(--text-primary)] sm:text-2xl lg:text-[22px] xl:text-[24px]">
